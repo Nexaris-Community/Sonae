@@ -1,0 +1,1158 @@
+[
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 32.3,
+    "longitude": 130.4,
+    "magnitude": 3.5,
+    "name": "熊本県天草・芦北地方"
+   },
+   "maxScale": 20,
+   "time": "2026/12/07 23:09:00"
+  },
+  "id": "6b16bebc71973906912546e9",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/07 23:12:11",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "八代市平山新町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市新地町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "熊本美里町永富",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "球磨村渡",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "人吉市蟹作町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "水俣市牧ノ内",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   }
+  ],
+  "time": "2026/12/07 23:12:12.372",
+  "timestamp": {
+   "convert": "2026/12/07 23:12:12.344",
+   "register": "2026/12/07 23:12:12.372"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 60,
+    "latitude": 37.8,
+    "longitude": 141.7,
+    "magnitude": 4,
+    "name": "福島県沖"
+   },
+   "maxScale": 20,
+   "time": "2026/12/07 20:36:00"
+  },
+  "id": "6b169ad071973906912546e8",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/07 20:38:55",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "角田市角田",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 20
+   },
+   {
+    "addr": "岩沼市桜",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   },
+   {
+    "addr": "柴田町船岡",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   },
+   {
+    "addr": "宮城川崎町前川",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   },
+   {
+    "addr": "丸森町上滝",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   },
+   {
+    "addr": "亘理町悠里",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/07 20:38:56.258",
+  "timestamp": {
+   "convert": "2026/12/07 20:38:56.24",
+   "register": "2026/12/07 20:38:56.258"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 90,
+    "latitude": 43.4,
+    "longitude": 145.2,
+    "magnitude": 4.1,
+    "name": "根室地方中部"
+   },
+   "maxScale": 20,
+   "time": "2026/12/07 14:57:00"
+  },
+  "id": "6b164b7f71973906912546e7",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/07 15:00:30",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "厚岸町尾幌",
+    "isArea": false,
+    "pref": "北海道",
+    "scale": 20
+   },
+   {
+    "addr": "厚岸町真栄",
+    "isArea": false,
+    "pref": "北海道",
+    "scale": 10
+   },
+   {
+    "addr": "浜中町茶内",
+    "isArea": false,
+    "pref": "北海道",
+    "scale": 20
+   },
+   {
+    "addr": "浜中町湯沸",
+    "isArea": false,
+    "pref": "北海道",
+    "scale": 10
+   },
+   {
+    "addr": "標茶町塘路",
+    "isArea": false,
+    "pref": "北海道",
+    "scale": 20
+   },
+   {
+    "addr": "標茶町川上",
+    "isArea": false,
+    "pref": "北海道",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/07 15:00:31.422",
+  "timestamp": {
+   "convert": "2026/12/07 15:00:31.391",
+   "register": "2026/12/07 15:00:31.422"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 0,
+    "latitude": 32.5,
+    "longitude": 130.6,
+    "magnitude": 2.4,
+    "name": "熊本県熊本地方"
+   },
+   "maxScale": 10,
+   "time": "2026/12/07 04:34:00"
+  },
+  "id": "6b15b97b71973906912546e6",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/07 04:37:30",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "八代市平山新町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/07 04:37:31.643",
+  "timestamp": {
+   "convert": "2026/12/07 04:37:31.638",
+   "register": "2026/12/07 04:37:31.643"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 32.3,
+    "longitude": 130.5,
+    "magnitude": 2.8,
+    "name": "熊本県天草・芦北地方"
+   },
+   "maxScale": 10,
+   "time": "2026/12/07 03:48:00"
+  },
+  "id": "6b15ae8171973906912546e5",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/07 03:50:40",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "球磨村渡",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "芦北町芦北",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/07 03:50:41.779",
+  "timestamp": {
+   "convert": "2026/12/07 03:50:41.768",
+   "register": "2026/12/07 03:50:41.779"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 35.8,
+    "longitude": 137.5,
+    "magnitude": 3.2,
+    "name": "長野県南部"
+   },
+   "maxScale": 20,
+   "time": "2026/12/07 01:37:00"
+  },
+  "id": "6b15901e71973906912546e4",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/07 01:41:02",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "王滝村鈴ヶ沢",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 20
+   },
+   {
+    "addr": "王滝村役場",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 20
+   },
+   {
+    "addr": "上松町役場",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "木曽町新開",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "木曽町三岳",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "下呂市森",
+    "isArea": false,
+    "pref": "岐阜県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/07 01:41:02.852",
+  "timestamp": {
+   "convert": "2026/12/07 01:41:02.842",
+   "register": "2026/12/07 01:41:02.852"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 35.8,
+    "longitude": 137.5,
+    "magnitude": 2.5,
+    "name": "長野県南部"
+   },
+   "maxScale": 10,
+   "time": "2026/12/06 23:03:00"
+  },
+  "id": "6b156bd271973906912546e3",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 23:06:10",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "王滝村鈴ヶ沢",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "王滝村役場",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 23:06:10.932",
+  "timestamp": {
+   "convert": "2026/12/06 23:06:10.903",
+   "register": "2026/12/06 23:06:10.932"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 32.3,
+    "longitude": 130.5,
+    "magnitude": 2.4,
+    "name": "熊本県天草・芦北地方"
+   },
+   "maxScale": 10,
+   "time": "2026/12/06 18:08:00"
+  },
+  "id": "6b15269b71973906912546e2",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 18:10:50",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "球磨村渡",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 18:10:51.643",
+  "timestamp": {
+   "convert": "2026/12/06 18:10:51.631",
+   "register": "2026/12/06 18:10:51.643"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 35.9,
+    "longitude": 138,
+    "magnitude": 3.7,
+    "name": "長野県南部"
+   },
+   "maxScale": 20,
+   "time": "2026/12/06 14:40:00"
+  },
+  "id": "6b14f61571973906912546e1",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 14:43:48",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "茅野市葛井公園",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 20
+   },
+   {
+    "addr": "塩尻市楢川保育園",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 20
+   },
+   {
+    "addr": "塩尻市木曽平沢",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "松本市丸の内",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "松本市奈川",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   },
+   {
+    "addr": "諏訪市湖岸通り",
+    "isArea": false,
+    "pref": "長野県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 14:43:49.292",
+  "timestamp": {
+   "convert": "2026/12/06 14:43:49.282",
+   "register": "2026/12/06 14:43:49.292"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 34.3,
+    "longitude": 135.2,
+    "magnitude": 3,
+    "name": "大阪府南部"
+   },
+   "maxScale": 10,
+   "time": "2026/12/06 11:16:00"
+  },
+  "id": "6b14c61271973906912546e0",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 11:18:57",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "和歌山市男野芝丁",
+    "isArea": false,
+    "pref": "和歌山県",
+    "scale": 10
+   },
+   {
+    "addr": "和歌山市一番丁",
+    "isArea": false,
+    "pref": "和歌山県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 11:18:57.982",
+  "timestamp": {
+   "convert": "2026/12/06 11:18:57.973",
+   "register": "2026/12/06 11:18:57.982"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 0,
+    "latitude": 32.5,
+    "longitude": 130.6,
+    "magnitude": 3.1,
+    "name": "熊本県熊本地方"
+   },
+   "maxScale": 20,
+   "time": "2026/12/06 09:31:00"
+  },
+  "id": "6b14ad9971973906912546df",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 09:34:32",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "八代市平山新町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市新地町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市千丁町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市鏡町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "八代市坂本町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "宇城市松橋町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 09:34:33.353",
+  "timestamp": {
+   "convert": "2026/12/06 09:34:33.347",
+   "register": "2026/12/06 09:34:33.353"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 32.3,
+    "longitude": 130.4,
+    "magnitude": 2.1,
+    "name": "熊本県天草・芦北地方"
+   },
+   "maxScale": 10,
+   "time": "2026/12/06 09:29:00"
+  },
+  "id": "6b14ad1b71973906912546de",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 09:32:26",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "水俣市牧ノ内",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 09:32:27.465",
+  "timestamp": {
+   "convert": "2026/12/06 09:32:27.448",
+   "register": "2026/12/06 09:32:27.465"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 0,
+    "latitude": 32.5,
+    "longitude": 130.6,
+    "magnitude": 3.4,
+    "name": "熊本県熊本地方"
+   },
+   "maxScale": 20,
+   "time": "2026/12/06 08:08:00"
+  },
+  "id": "6b149a2171973906912546dd",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 08:11:28",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "八代市平山新町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市新地町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市千丁町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市鏡町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 20
+   },
+   {
+    "addr": "八代市東陽町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "八代市坂本町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 08:11:29.766",
+  "timestamp": {
+   "convert": "2026/12/06 08:11:29.751",
+   "register": "2026/12/06 08:11:29.766"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 70,
+    "latitude": 29.4,
+    "longitude": 129.9,
+    "magnitude": 4.1,
+    "name": "奄美大島北東沖"
+   },
+   "maxScale": 20,
+   "time": "2026/12/06 05:28:00"
+  },
+  "id": "6b1474ba71973906912546dc",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/06 05:31:53",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "鹿児島十島村悪石島",
+    "isArea": false,
+    "pref": "鹿児島県",
+    "scale": 20
+   },
+   {
+    "addr": "鹿児島十島村中之島徳之尾",
+    "isArea": false,
+    "pref": "鹿児島県",
+    "scale": 10
+   },
+   {
+    "addr": "鹿児島十島村中之島出張所",
+    "isArea": false,
+    "pref": "鹿児島県",
+    "scale": 10
+   },
+   {
+    "addr": "奄美市名瀬矢之脇町",
+    "isArea": false,
+    "pref": "鹿児島県",
+    "scale": 10
+   },
+   {
+    "addr": "奄美市笠利町里",
+    "isArea": false,
+    "pref": "鹿児島県",
+    "scale": 10
+   },
+   {
+    "addr": "瀬戸内町西古見",
+    "isArea": false,
+    "pref": "鹿児島県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/06 05:31:53.971",
+  "timestamp": {
+   "convert": "2026/12/06 05:31:53.931",
+   "register": "2026/12/06 05:31:53.971"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 60,
+    "latitude": 40.9,
+    "longitude": 142.1,
+    "magnitude": 3.4,
+    "name": "青森県東方沖"
+   },
+   "maxScale": 10,
+   "time": "2026/12/05 22:11:00"
+  },
+  "id": "6b140e4371973906912546db",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/05 22:14:43",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "八戸市湊町",
+    "isArea": false,
+    "pref": "青森県",
+    "scale": 10
+   },
+   {
+    "addr": "八戸市内丸",
+    "isArea": false,
+    "pref": "青森県",
+    "scale": 10
+   },
+   {
+    "addr": "階上町道仏",
+    "isArea": false,
+    "pref": "青森県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/05 22:14:43.93",
+  "timestamp": {
+   "convert": "2026/12/05 22:14:43.88",
+   "register": "2026/12/05 22:14:43.93"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 60,
+    "latitude": 36.5,
+    "longitude": 140.6,
+    "magnitude": 3.7,
+    "name": "茨城県北部"
+   },
+   "maxScale": 20,
+   "time": "2026/12/05 01:25:00"
+  },
+  "id": "6b12ea4271973906912546da",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/05 01:28:50",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "矢祭町東舘",
+    "isArea": false,
+    "pref": "福島県",
+    "scale": 20
+   },
+   {
+    "addr": "矢祭町戸塚",
+    "isArea": false,
+    "pref": "福島県",
+    "scale": 10
+   },
+   {
+    "addr": "玉川村小高",
+    "isArea": false,
+    "pref": "福島県",
+    "scale": 20
+   },
+   {
+    "addr": "白河市新白河",
+    "isArea": false,
+    "pref": "福島県",
+    "scale": 10
+   },
+   {
+    "addr": "白河市東",
+    "isArea": false,
+    "pref": "福島県",
+    "scale": 10
+   },
+   {
+    "addr": "白河市大信",
+    "isArea": false,
+    "pref": "福島県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/05 01:28:50.641",
+  "timestamp": {
+   "convert": "2026/12/05 01:28:50.626",
+   "register": "2026/12/05 01:28:50.641"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 10,
+    "latitude": 32.5,
+    "longitude": 130.6,
+    "magnitude": 2.8,
+    "name": "熊本県熊本地方"
+   },
+   "maxScale": 10,
+   "time": "2026/12/04 22:28:00"
+  },
+  "id": "6b12c0b871973906912546d9",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/04 22:31:36",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "宇城市不知火町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   },
+   {
+    "addr": "上天草市大矢野町",
+    "isArea": false,
+    "pref": "熊本県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/04 22:31:36.89",
+  "timestamp": {
+   "convert": "2026/12/04 22:31:36.877",
+   "register": "2026/12/04 22:31:36.89"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 40,
+    "latitude": 37.5,
+    "longitude": 141.9,
+    "magnitude": 4,
+    "name": "福島県沖"
+   },
+   "maxScale": 10,
+   "time": "2026/12/04 18:32:00"
+  },
+  "id": "6b12895f71973906912546d8",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/04 18:35:27",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "名取市増田",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   },
+   {
+    "addr": "亘理町悠里",
+    "isArea": false,
+    "pref": "宮城県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/04 18:35:27.563",
+  "timestamp": {
+   "convert": "2026/12/04 18:35:27.556",
+   "register": "2026/12/04 18:35:27.563"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 20,
+    "latitude": 26.4,
+    "longitude": 127.1,
+    "magnitude": 3.6,
+    "name": "沖縄本島近海"
+   },
+   "maxScale": 10,
+   "time": "2026/12/04 14:57:00"
+  },
+  "id": "6b1256d071973906912546d7",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/04 14:59:44",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "座間味村座間味",
+    "isArea": false,
+    "pref": "沖縄県",
+    "scale": 10
+   },
+   {
+    "addr": "渡名喜村渡名喜",
+    "isArea": false,
+    "pref": "沖縄県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/04 14:59:44.956",
+  "timestamp": {
+   "convert": "2026/12/04 14:59:44.925",
+   "register": "2026/12/04 14:59:44.956"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ },
+ {
+  "code": 551,
+  "comments": {
+   "freeFormComment": ""
+  },
+  "earthquake": {
+   "domesticTsunami": "None",
+   "foreignTsunami": "Unknown",
+   "hypocenter": {
+    "depth": 140,
+    "latitude": 35.7,
+    "longitude": 139.4,
+    "magnitude": 3.9,
+    "name": "東京都多摩東部"
+   },
+   "maxScale": 10,
+   "time": "2026/12/04 04:51:00"
+  },
+  "id": "6b11c91f71973906912546d6",
+  "issue": {
+   "correct": "None",
+   "source": "気象庁",
+   "time": "2026/12/04 04:55:11",
+   "type": "DetailScale"
+  },
+  "points": [
+   {
+    "addr": "宇都宮市明保野町",
+    "isArea": false,
+    "pref": "栃木県",
+    "scale": 10
+   },
+   {
+    "addr": "東京練馬区豊玉北",
+    "isArea": false,
+    "pref": "東京都",
+    "scale": 10
+   },
+   {
+    "addr": "川崎川崎区宮前町",
+    "isArea": false,
+    "pref": "神奈川県",
+    "scale": 10
+   },
+   {
+    "addr": "厚木市中町",
+    "isArea": false,
+    "pref": "神奈川県",
+    "scale": 10
+   }
+  ],
+  "time": "2026/12/04 04:55:11.931",
+  "timestamp": {
+   "convert": "2026/12/04 04:55:11.923",
+   "register": "2026/12/04 04:55:11.931"
+  },
+  "user_agent": "jmaxml-seis-parser-go, relay, register-api",
+  "ver": "20231023"
+ }
+]
