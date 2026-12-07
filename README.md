@@ -91,6 +91,21 @@ app/src/main/java/io/github/nexaris/sonae/
 ./gradlew lintDebug              # Android Lint
 ```
 
+### GitHub Actions での APK 作成
+
+`.github/workflows/android.yml` がすべてのブランチへの push・Pull Request で動き、テスト・Lint のあとにデバッグ版とリリース版の APK を作ります。
+
+- **ダウンロード**: Actions の実行結果ページの Artifacts「**sonae-apk**」から取得できます
+- **GitHub Release**: `v0.1.0` のようなタグを push すると、APK を添付したリリースを自動で作成します
+- **リリース署名**: 次のリポジトリシークレットを設定すると、その鍵で署名します。未設定の場合は debug 鍵で署名されます（インストールは可能ですが、配布には専用の鍵を使ってください）
+
+| シークレット | 内容 |
+| :--- | :--- |
+| `SONAE_KEYSTORE_BASE64` | キーストア（.jks）を `base64 -w0` でエンコードした文字列 |
+| `SONAE_KEYSTORE_PASSWORD` | キーストアのパスワード |
+| `SONAE_KEY_ALIAS` | 鍵のエイリアス |
+| `SONAE_KEY_PASSWORD` | 鍵のパスワード |
+
 | 項目 | バージョン |
 | :--- | :--- |
 | Compose Material 3 | 1.5.0（Compose BOM 2026.12.00） |

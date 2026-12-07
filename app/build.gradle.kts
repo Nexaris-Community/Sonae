@@ -14,12 +14,27 @@ android {
         applicationId = "io.github.nexaris.sonae"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI では実行番号を versionCode に使い、アップデートとしてインストールできるようにする
+        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull() ?: 1
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.1.0"
+    }
+
+    signingConfigs {
+        // GitHub Actions のシークレットからリリース用キーストアを受け取る（未設定なら debug 署名）
+        val keystore = providers.environmentVariable("SONAE_KEYSTORE_FILE").orNull
+        if (keystore != null && file(keystore).exists()) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("SONAE_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("SONAE_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("SONAE_KEY_PASSWORD").orNull
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
