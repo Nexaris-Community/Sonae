@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonae 警報音の試聴</title>
+<meta name="claude:search" content="防災アプリの警報音候補を聴き比べる試聴ボード。緊急地震速報・津波・地震情報・解除の合成音を再生し、スマートフォンのスピーカー模擬や交通騒音を重ねて確認できる。波形とバイブレーションのリズム、ラウドネスやラフネスなどの測定値をカードごとに表示する。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's comparison bench, calm and exact
+   IDEA the alert test console in a broadcast room: one monitor, channel strips below
+   PICTURE the large live waveform of the selected sound with playhead and its vibration track
+   COLOUR white ground, near-black ink; JMA warning colours as category fields (red, purple, yellow, blue, green)
+   TYPE Zen Kaku Gothic New 900 for titles + Noto Sans JP
+   LAYOUT monitor full width under a modest title, transport row under it; channel cards in auto-fit grid; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--ink:light-dark(#121417,#eceef1);--mut:light-dark(#5b6270,#9aa2b0);--line:light-dark(#e3e6ea,#272b31);--panel:light-dark(#f5f6f8,#171a1f);--mon:light-dark(#14171c,#06080a);--wave:#e9edf2;
+--eew:light-dark(#d7191c,#ff5a4f);--fc:light-dark(#e07800,#ffab3d);--ts:light-dark(#8b10c8,#c46bff);--info:light-dark(#1d5fd6,#6fa3ff);--ok:light-dark(#0f8a55,#3ccf8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;letter-spacing:-.01em;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:900;text-wrap:balance}
+h2{font-size:24px;font-weight:900}
+h3{font-size:17px;font-weight:700}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mut);margin:8px 0 0;max-width:70ch}
+.mon{background:var(--mon);color:var(--wave);border-radius:14px;padding:18px clamp(14px,2vw,24px) 14px;margin-top:20px}
+.mon-top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+.mon-top h2{color:#fff;font-size:clamp(20px,2.6vw,28px)}
+.mon-top .cat{font-weight:700;font-size:14px;padding:2px 10px;border-radius:99px;color:#fff;white-space:nowrap}
+.mon p{margin:6px 0 0;color:#b9c0cb;font-size:15px}
+.fig{position:relative;height:clamp(150px,22vw,230px);margin-top:12px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.vib{position:relative;height:16px;margin-top:6px}
+.vib canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#9aa3b0;margin-top:6px}
+.legend i{display:inline-block;width:18px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:14px;border-top:1px solid #2a2f37;padding-top:12px}
+.stats div{font-size:13px;color:#9aa3b0}
+.stats b{display:block;font:700 22px/1.2 "Zen Kaku Gothic New",sans-serif;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.why{margin:12px 0 0;padding-left:1.2em;color:#c7cdd6;font-size:14px}
+.deck{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+button,.tg{font:inherit;font-size:15px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer}
+button:focus-visible,.tg:focus-within,input:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.play{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;min-width:120px}
+.tg{display:inline-flex;align-items:center;gap:8px;user-select:none}
+.tg input{width:18px;height:18px;accent-color:var(--info);margin:0}
+.vol{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--mut)}
+.vol input{width:130px;accent-color:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+section{margin-top:8px}
+.sec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:6px solid var(--c);padding-top:14px}
+.sec-h p{margin:0;color:var(--mut);font-size:15px;flex-basis:100%}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:var(--mut)}
+.card.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.card .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.card p{margin:0;font-size:14px;color:var(--mut)}
+.pbtn{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--c);border-color:var(--c);color:#fff;font-size:15px}
+.mini{height:44px;position:relative}
+.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;background:var(--panel);border-radius:6px;padding:1px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rec{font-size:13px;font-weight:700;color:var(--c);white-space:nowrap}
+.sub{font-size:15px;font-weight:700;margin:16px 0 0;color:var(--mut)}
+.err{color:var(--eew);font-weight:700}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:600px){.vol input{width:100px}.play{min-width:96px}.deck{position:sticky;bottom:0;z-index:2;background:var(--bg);margin-inline:-16px;padding:10px 16px;border-top:1px solid var(--line);gap:8px}.deck .tg,.deck button{font-size:14px;padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Sonae 警報音の試聴</h1>
+  <p class="lead">緊急地震速報・津波・地震情報・解除の候補 16 音。カードを選んで再生し、「スマホのスピーカー」「交通騒音」を重ねて聞き比べてください。すべてコードから合成した音で、実機での評価はまだです。</p>
+
+  <div class="mon" id="mon">
+    <div class="mon-top"><h2 id="m-title">読み込み中…</h2><span class="cat" id="m-cat"></span></div>
+    <p id="m-sum"></p>
+    <div class="fig"><canvas id="m-wave" aria-label="選択中の音の波形"></canvas></div>
+    <div class="vib"><canvas id="m-vib" aria-label="バイブレーションのパターン"></canvas></div>
+    <div class="legend"><span><i style="background:#e9edf2"></i>波形（ループ時は 1 セル）</span><span><i style="background:#ffb020"></i>バイブレーション</span><span><i style="background:#ff5a4f"></i>再生位置</span></div>
+    <div class="stats" id="m-stats"></div>
+    <ul class="why" id="m-why"></ul>
+  </div>
+
+  <div class="deck">
+    <button class="play" id="b-play">▶ 再生</button>
+    <label class="tg"><input type="checkbox" id="t-loop" checked>警報はループ</label>
+    <label class="tg"><input type="checkbox" id="t-phone">スマホのスピーカー</label>
+    <label class="tg"><input type="checkbox" id="t-noise">交通騒音（同じ大きさ）</label>
+    <label class="vol">音量<input type="range" id="r-vol" min="0" max="1" step="0.01" value="0.6"></label>
+  </div>
+  <p class="note">スマホのスピーカー: 600 Hz 以下と 8 kHz 以上を削り 1.5 kHz を持ち上げる模擬フィルター。交通騒音: 低域寄りのノイズを音と同じ実効値で重ねる（分析の「騒音下 SNR」と同じ条件）。スペースキーで再生・停止、← → で候補を移動。</p>
+</div></div>
+
+<div id="sections"></div>
+
+<footer class="band"><div class="wrap">
+  設計の根拠・指標の定義・組み込み方針は、リポジトリの <code>docs/alert-sounds/README.md</code>、生成コードは <code>tools/alert-sounds/</code> にあります。音は 48 kHz で合成し、この試聴ページ用に MP3 に変換しています。
+</div></footer>
+
+<script>
+{
+const DATA = __DATA__;
+const CATS = [
+  {k:'eew_warning', name:'緊急地震速報（警報）', c:'--eew', note:'3 案。いずれも 1.3 秒前後のセルを継ぎ目なくループします。'},
+  {k:'eew_forecast', name:'緊急地震速報（予報）', c:'--fc', note:'各警報案と対になる、緊急度を下げた版。2 回だけ鳴ります。'},
+  {k:'tsunami', name:'津波', c:'--ts', note:'A はうねりの回数と和音、B は自治体サイレンの吹鳴・休止の長さで段階を区別します。'},
+  {k:'quake_info', name:'地震情報', c:'--info', note:'音数で最大震度の大きさを伝えます。'},
+  {k:'resolve', name:'取消・解除', c:'--ok', note:'モチーフを下行させ、長三和音で閉じます。'},
+];
+const REC = {eew_warning_a:'推奨', eew_warning_b:'選択肢（強め）', eew_forecast_a:'推奨', tsunami_swell_major:'推奨', tsunami_swell_warning:'推奨', tsunami_swell_advisory:'推奨', tsunami_rhythm_major:'選択肢', tsunami_rhythm_warning:'選択肢', tsunami_rhythm_advisory:'選択肢'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmt = (v, d=1) => (v<0?'−':'') + Math.abs(v).toFixed(d);
+const byId = Object.fromEntries(DATA.map(d => [d.id, d]));
+const order = [];
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+
+const sec = document.getElementById('sections');
+sec.innerHTML = CATS.map(cat => {
+  const items = DATA.filter(d => d.category === cat.k);
+  const groups = cat.k === 'tsunami'
+    ? [['A「Swell Horn」', items.filter(d => d.family === 'A')], ['B「Rhythm」', items.filter(d => d.family === 'B')]]
+    : [['', items]];
+  return `<section class="band" style="--c:var(${cat.c});padding-top:12px"><div class="wrap">
+    <div class="sec-h"><h2>${esc(cat.name)}</h2><p>${esc(cat.note)}</p></div>
+    ${groups.map(([g, arr]) => `${g ? `<p class="sub">${esc(g)}</p>` : ''}<div class="grid">${arr.map(d => { order.push(d.id); const m = d.m; return `
+      <div class="card" id="c-${esc(d.id)}" data-id="${esc(d.id)}">
+        <div class="row"><div><h3>${esc(d.title)}</h3>${REC[d.id] ? `<div class="rec">${esc(REC[d.id])}</div>` : ''}</div>
+        <button class="pbtn" data-play="${esc(d.id)}" aria-label="${esc(d.title)}を再生">▶</button></div>
+        <p>${esc(d.summary)}</p>
+        <div class="mini"><canvas data-mini="${esc(d.id)}"></canvas></div>
+        <div class="chips"><span>${fmt(m.duration_s,2)} 秒${d.loop ? '・ループ' : ''}</span><span>${fmt(m.lufs)} LUFS</span><span>ラフネス ${fmt(m.roughness_pct)}%</span><span>騒音下 ${fmt(m.glimpse_snr_db)} dB</span></div>
+      </div>`; }).join('')}</div>`).join('')}
+  </div></section>`;
+}).join('');
+
+// ---------------------------------------------------------------- audio
+let ctx = null, chain = null, cur = null, src = null, noiseSrc = null, startAt = 0, playing = false;
+const buffers = {}, peaks = {};
+let sel = 'eew_warning_a';
+
+function catOf(d) { return CATS.find(c => c.k === d.category); }
+
+async function load(id) {
+  if (buffers[id]) return buffers[id];
+  const res = await fetch(`sounds/${id}.mp3`);
+  const ab = await res.arrayBuffer();
+  const ac = ctx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 48000, 48000);
+  const buf = await ac.decodeAudioData(ab);
+  buffers[id] = buf;
+  const ch = buf.getChannelData(0), N = 900, step = Math.max(1, Math.floor(ch.length / N)), p = new Float32Array(N);
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < N; i++) { let mx = 0; for (let j = i * step; j < Math.min(ch.length, (i + 1) * step); j++) { const a = Math.abs(ch[j]); if (a > mx) mx = a; } p[i] = mx; }
+  for (let j = 0; j < ch.length; j++) { const a = ch[j]; if (Math.abs(a) > 1e-3) { sum += a * a; cnt++; } }
+  peaks[id] = {p, rms: Math.sqrt(sum / Math.max(cnt, 1))};
+  return buf;
+}
+
+function makeNoise() {
+  // ピンクノイズ（Paul Kellet の近似）を 1 kHz 以下でさらに持ち上げた低域寄りのノイズ
+  const len = ctx.sampleRate * 4, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+  let s = 1234567, b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0, lp = 0, sq = 0;
+  for (let i = 0; i < len; i++) {
+    s = s * 16807 % 2147483647; const w = s / 2147483647 * 2 - 1;
+    b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;
+    const pink = b0+b1+b2+b3+b4+b5+b6+w*.5362; b6 = w*.115926;
+    lp += (pink - lp) * 0.12; d[i] = pink + 1.6 * lp; sq += d[i] * d[i];
+  }
+  const r = Math.sqrt(sq / len); for (let i = 0; i < len; i++) d[i] /= r;
+  return b;
+}
+
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 48000});
+  const hp1 = ctx.createBiquadFilter(); hp1.type = 'highpass'; hp1.frequency.value = 600; hp1.Q.value = 0.707;
+  const hp2 = ctx.createBiquadFilter(); hp2.type = 'highpass'; hp2.frequency.value = 380; hp2.Q.value = 0.707;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 8000; lp.Q.value = 0.707;
+  const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.Q.value = 1.2; pk.gain.value = 4;
+  const input = ctx.createGain(), out = ctx.createGain(), noiseG = ctx.createGain();
+  hp1.connect(hp2); hp2.connect(lp); lp.connect(pk);
+  out.connect(ctx.destination); noiseG.gain.value = 0; noiseG.connect(out);
+  chain = {input, out, noiseG, phoneIn: hp1, phoneOut: pk, noiseBuf: makeNoise()};
+  routePhone(); setVol();
+}
+
+function routePhone() {
+  if (!chain) return;
+  const on = document.getElementById('t-phone').checked;
+  chain.input.disconnect(); chain.phoneOut.disconnect();
+  if (on) { chain.input.connect(chain.phoneIn); chain.phoneOut.connect(chain.out); } else chain.input.connect(chain.out);
+}
+function setVol() { if (chain) chain.out.gain.value = +document.getElementById('r-vol').value; }
+function setNoise() {
+  if (!chain) return;
+  const on = document.getElementById('t-noise').checked && playing;
+  const target = on && peaks[sel] ? peaks[sel].rms : 0;
+  chain.noiseG.gain.setTargetAtTime(target, ctx.currentTime, 0.05);
+  if (!noiseSrc) { noiseSrc = ctx.createBufferSource(); noiseSrc.buffer = chain.noiseBuf; noiseSrc.loop = true; noiseSrc.connect(chain.noiseG); noiseSrc.start(); }
+}
+
+function stop() {
+  if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; }
+  playing = false; setNoise(); paintButtons();
+}
+
+async function play(id) {
+  try {
+    ensureCtx(); if (ctx.state === 'suspended') await ctx.resume();
+    stop(); select(id);
+    const buf = await load(id);
+    src = ctx.createBufferSource(); src.buffer = buf;
+    src.loop = byId[id].loop && document.getElementById('t-loop').checked;
+    src.connect(chain.input); startAt = ctx.currentTime; src.start();
+    const me = src; src.onended = () => { if (src === me) { src = null; playing = false; setNoise(); paintButtons(); } };
+    playing = true; setNoise(); paintButtons(); requestAnimationFrame(tick);
+  } catch (e) {
+    document.getElementById('m-sum').innerHTML = '<span class="err">再生できませんでした。ブラウザの音声再生の設定を確認してください。</span>';
+  }
+}
+
+function paintButtons() {
+  document.getElementById('b-play').textContent = playing ? '■ 停止' : '▶ 再生';
+  document.querySelectorAll('[data-play]').forEach(b => { const on = playing && b.dataset.play === sel; b.textContent = on ? '■' : '▶'; b.setAttribute('aria-label', (on ? '停止: ' : '再生: ') + byId[b.dataset.play].title); });
+}
+
+// ---------------------------------------------------------------- drawing
+function sized(cv) { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, r.width, r.height]; }
+
+function drawWave(cv, id, color, pos) {
+  const [g, W, H] = sized(cv); g.clearRect(0, 0, W, H);
+  const pk = peaks[id]; if (!pk) return;
+  const p = pk.p, mid = H / 2; g.fillStyle = color;
+  for (let x = 0; x < W; x++) { const v = p[Math.floor(x / W * p.length)] * (H / 2 - 2); g.fillRect(x, mid - v, 1, Math.max(1, v * 2)); }
+  if (pos != null) { g.fillStyle = '#ff5a4f'; g.fillRect(pos * W - 1, 0, 2, H); }
+}
+
+function drawVib(cv, id, pos) {
+  const [g, W, H] = sized(cv); g.clearRect(0, 0, W, H);
+  const d = byId[id], total = d.m.duration_s * 1000, t = d.vibration_ms;
+  g.fillStyle = '#2a2f37'; g.fillRect(0, H / 2 - 1, W, 2);
+  let at = 0; g.fillStyle = '#ffb020';
+  for (let i = 0; i < t.length; i++) { if (i % 2 === 1) g.fillRect(at / total * W, 2, Math.max(2, t[i] / total * W), H - 4); at += t[i]; }
+  if (pos != null) { g.fillStyle = '#ff5a4f'; g.fillRect(pos * W - 1, 0, 2, H); }
+}
+
+function tick() {
+  if (!playing || !src) { drawMon(null); return; }
+  const dur = src.buffer.duration; let el = ctx.currentTime - startAt;
+  if (src.loop) el %= dur;
+  drawMon(Math.min(1, el / dur)); requestAnimationFrame(tick);
+}
+
+function drawMon(pos) { drawWave(document.getElementById('m-wave'), sel, '#e9edf2', pos); drawVib(document.getElementById('m-vib'), sel, pos); }
+
+function drawMinis() { document.querySelectorAll('[data-mini]').forEach(cv => { const d = byId[cv.dataset.mini]; drawWave(cv, d.id, css(catOf(d).c), null); }); }
+
+function select(id) {
+  sel = id; const d = byId[id], cat = catOf(d), m = d.m;
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
+  document.getElementById('m-title').textContent = d.title;
+  const tag = document.getElementById('m-cat'); tag.textContent = cat.name + (REC[id] ? '・' + REC[id] : ''); tag.style.background = css(cat.c);
+  document.getElementById('m-sum').textContent = d.summary;
+  const st = [['長さ', fmt(m.duration_s, 2) + ' 秒'], ['ラウドネス', fmt(m.lufs) + ' LUFS'], ['ラフネス', fmt(m.roughness_pct) + '%'], ['騒音下 SNR', fmt(m.glimpse_snr_db) + ' dB'], ['発音', fmt(m.onsets_per_s, 1) + ' 回/秒'], ['重心', Math.round(m.centroid_hz) + ' Hz']];
+  document.getElementById('m-stats').innerHTML = st.map(([k, v]) => `<div><b>${esc(v)}</b>${esc(k)}</div>`).join('');
+  document.getElementById('m-why').innerHTML = d.rationale.map(r => `<li>${esc(r)}</li>`).join('');
+  try { localStorage.setItem('sonae-sel', id); } catch (e) {}
+  if (peaks[id]) drawMon(null); else load(id).then(() => drawMon(null)).catch(() => {});
+}
+
+// ---------------------------------------------------------------- events
+sec.addEventListener('click', e => {
+  const b = e.target.closest('[data-play]');
+  if (b) { e.stopPropagation(); (playing && sel === b.dataset.play) ? stop() : play(b.dataset.play); return; }
+  const c = e.target.closest('.card'); if (c) { const was = playing; select(c.dataset.id); if (was) play(c.dataset.id); }
+});
+document.getElementById('b-play').addEventListener('click', () => playing ? stop() : play(sel));
+document.getElementById('t-phone').addEventListener('change', routePhone);
+document.getElementById('t-noise').addEventListener('change', () => { if (ctx) setNoise(); });
+document.getElementById('t-loop').addEventListener('change', () => { if (src) src.loop = byId[sel].loop && document.getElementById('t-loop').checked; });
+document.getElementById('r-vol').addEventListener('input', setVol);
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,button')) { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; }
+  if (e.key === ' ') { e.preventDefault(); playing ? stop() : play(sel); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const i = order.indexOf(sel), n = order[(i + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+    playing ? play(n) : select(n); document.getElementById('c-' + n).scrollIntoView({block: 'nearest'});
+  }
+});
+const ro = new ResizeObserver(() => { drawMinis(); drawMon(null); });
+ro.observe(document.body);
+
+let saved = null; try { saved = localStorage.getItem('sonae-sel'); } catch (e) {}
+select(byId[saved] ? saved : sel);
+Promise.all(order.map(id => load(id).then(() => { const cv = document.querySelector(`[data-mini="${id}"]`); drawWave(cv, id, css(catOf(byId[id]).c), null); if (id === sel) drawMon(null); }).catch(() => {})));
+}
+</script>
+</body>
+</html>
