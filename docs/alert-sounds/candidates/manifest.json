@@ -1,17 +1,18 @@
 [
   {
-    "id": "eew_warning_a",
+    "id": "DEMO_eew-warning_A",
+    "kind": "eew-warning",
+    "variant": "A",
     "category": "eew_warning",
-    "family": "A",
-    "title": "警報A「Pulse Burst」",
-    "summary": "シンセスタブが加速しながら強さを増して連打し、最後の音がフィルターを開きながら上ずる。「速さ」で緊急度を出す案。",
+    "urgency": "critical",
+    "title": "地震 A「Pulse Burst」",
+    "summary": "シンセスタブが加速しながら強さを増して連打し、最後の音がフィルターを開きながら上ずる。1.25 秒のフレーズを 3 回。",
     "rationale": [
-      "緊急度に最も効くのは反復速度（Hellier 1993）。IOI を 160→100 ms に詰め、ベロシティも 0.72→1.0 に上げる",
-      "打鍵ごとに開いて閉じるフィルターと、アタックだけに乗る非調和な金属成分（Edworthy 1991）",
-      "音高はモチーフ（A5/D6/E6）なので、予報・地震情報と同じアプリの音だと学習できる"
+      "緊急度は反復速度で出す（Hellier 1993）。打鍵の間隔を 160→100 ms に詰め、強さも 0.72→1.0 に上げる",
+      "音量ではなく、テンポ・音色の硬さ・音域で警報と情報を区別する",
+      "モチーフ（A5/D6/E6）なので、予報・地震情報と同じアプリの音だと学習できる"
     ],
-    "target_lufs": -11.0,
-    "loop": true,
+    "target_lufs": -22.0,
     "vibration_ms": [
       0,
       85,
@@ -25,59 +26,103 @@
       85,
       15,
       360,
-      270
+      270,
+      85,
+      75,
+      85,
+      55,
+      85,
+      35,
+      85,
+      15,
+      85,
+      15,
+      360,
+      270,
+      85,
+      75,
+      85,
+      55,
+      85,
+      35,
+      85,
+      15,
+      85,
+      15,
+      360
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -11.0,
-      "true_peak_dbtp": -2.34,
-      "target_lufs": -11.0,
-      "duration_s": 1.25
-    }
+    "voice_script": "緊急地震速報です。強い揺れに警戒してください。頭を守り、身の安全を確保してください。",
+    "grade": ""
   },
   {
-    "id": "eew_warning_b",
+    "id": "DEMO_eew-warning_B",
+    "kind": "eew-warning",
+    "variant": "B",
     "category": "eew_warning",
-    "family": "B",
-    "title": "警報B「Tremor」",
-    "summary": "母音「ア」の響きを持つ声のような 2 音が、うなりと 70 Hz の変調で悲鳴に近いざらつきを出す。最も本能に訴える案。",
+    "urgency": "critical",
+    "title": "地震 B「Pulse Gate」",
+    "summary": "リード風の短いパルスでモチーフを 3 連打し、短く休む。一定のテンポの「タタタ・タタタ」を 6 回。",
     "rationale": [
-      "30〜150 Hz の振幅変調（ラフネス）は悲鳴とアラームに共通し、恐怖に関わる脳部位を強く賦活する（Arnal 2015）",
-      "短2度（A#5/B5）のうなり 56 Hz も同じ帯域に入る",
-      "母音のフォルマントで「機械のブザー」ではなく「声」に聞こえる。吹鳴ごとに 45 cent 下がる抑揚"
+      "リズム重視の案。速さは一定にして、区切り（休符）で注意を引く",
+      "第 2 版の B（短2度の 2 音＋70 Hz の変調で悲鳴に寄せた音）は、恐怖を最大化する方向の調整で、同時に鳴る不協和な 2 音が他国の警報の注意信号の構成に近いため取りやめた",
+      "奇数倍音が中心の中空な音色で、A（ノコギリ波の明るいスタブ）と聞き分けられる"
     ],
-    "target_lufs": -11.0,
-    "loop": true,
+    "target_lufs": -22.0,
     "vibration_ms": [
       0,
-      330,
-      90,
-      330,
-      90,
-      330,
-      430
+      85,
+      25,
+      85,
+      25,
+      120,
+      240,
+      85,
+      25,
+      85,
+      25,
+      120,
+      240,
+      85,
+      25,
+      85,
+      25,
+      120,
+      240,
+      85,
+      25,
+      85,
+      25,
+      120,
+      240,
+      85,
+      25,
+      85,
+      25,
+      120,
+      240,
+      85,
+      25,
+      85,
+      25,
+      120
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -11.0,
-      "true_peak_dbtp": -1.0,
-      "target_lufs": -11.0,
-      "duration_s": 1.6
-    }
+    "voice_script": "緊急地震速報です。強い揺れに警戒してください。頭を守り、身の安全を確保してください。",
+    "grade": ""
   },
   {
-    "id": "eew_warning_c",
+    "id": "DEMO_eew-warning_C",
+    "kind": "eew-warning",
+    "variant": "C",
     "category": "eew_warning",
-    "family": "C",
-    "title": "警報C「Chirp Triplet」",
-    "summary": "560 Hz から駆け上がるスタブを「タ・タ・ターン」で。帯域を掃くので小さなスピーカーでも抜ける案。",
+    "urgency": "critical",
+    "title": "地震 C「Chirp Triplet」",
+    "summary": "560 Hz から短く駆け上がるスタブを「タ・タ・ターン」で。1.3 秒のフレーズを 3 回。",
     "rationale": [
-      "上昇グライドは日常の通知音にほとんど無く、他アプリの音と取り違えにくい",
+      "連続的な周波数変化の案。掃引は 0.16 秒と短く、サイレンの数秒かけた上下とは時間の桁が違う",
       "560→1700 Hz を掃くので、端末ごとのスピーカーの共振帯に必ずかかる",
-      "3 音目を長くし、頂点でトレモロとフィルターを開いて「次に何かが来る」予期を作る"
+      "モチーフの音高を使わないので、ほかの音との一貫性は A・B より弱い"
     ],
-    "target_lufs": -11.0,
-    "loop": true,
+    "target_lufs": -22.0,
     "vibration_ms": [
       0,
       130,
@@ -85,310 +130,293 @@
       130,
       60,
       420,
-      500
+      500,
+      130,
+      60,
+      130,
+      60,
+      420,
+      500,
+      130,
+      60,
+      130,
+      60,
+      420
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -11.0,
-      "true_peak_dbtp": -1.16,
-      "target_lufs": -11.0,
-      "duration_s": 1.3
-    }
+    "voice_script": "緊急地震速報です。強い揺れに警戒してください。頭を守り、身の安全を確保してください。",
+    "grade": ""
   },
   {
-    "id": "eew_forecast_a",
+    "id": "DEMO_eew-forecast_A",
+    "kind": "eew-forecast",
+    "variant": "A",
     "category": "eew_forecast",
-    "family": "A",
-    "title": "予報A（Pulse 系）",
-    "summary": "エレピでモチーフ A5→D6→E6 を 2 回。警報Aと同じ音高の骨格を、柔らかい楽器で。",
+    "urgency": "warning",
+    "title": "予報 A",
+    "summary": "エレピに柔らかいスタブを重ね、モチーフを「タ・タ・ターン」で 1 回だけ。",
     "rationale": [
-      "FM エレピの打鍵は柔らかいが輪郭がある。空虚5度のパッドを薄く敷いて響きを支える",
-      "ループしない（1 回だけ鳴らす）"
+      "警報 A と同じ音高の骨格を、柔らかい音色・遅いテンポ・1 回だけで",
+      "ベルやチャイムの音色、上行アルペジオの 2 回反復は使わない"
     ],
-    "target_lufs": -15.0,
-    "loop": false,
+    "target_lufs": -25.0,
     "vibration_ms": [
       0,
       160,
-      60,
+      40,
       160,
-      60,
-      380,
-      270,
-      160,
-      60,
-      160,
-      60,
-      380
+      40,
+      400
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -15.0,
-      "true_peak_dbtp": -4.68,
-      "target_lufs": -15.0,
-      "duration_s": 3.169
-    }
+    "voice_script": "緊急地震速報（予報）です。揺れに注意してください。",
+    "grade": ""
   },
   {
-    "id": "eew_forecast_b",
+    "id": "DEMO_eew-forecast_B",
+    "kind": "eew-forecast",
+    "variant": "B",
     "category": "eew_forecast",
-    "family": "B",
-    "title": "予報B（Tremor 系）",
-    "summary": "母音「オ」の響きの完全5度を 2 回ふくらませる。警報Bの「ざらつき」を抜いた形。",
+    "urgency": "warning",
+    "title": "予報 B",
+    "summary": "母音「オ」の響きの完全5度を 2 回ふくらませる。",
     "rationale": [
       "変調なし・完全5度でラフネスを最小にする",
       "立ち上がり 90 ms"
     ],
-    "target_lufs": -15.0,
-    "loop": false,
+    "target_lufs": -25.0,
     "vibration_ms": [
       0,
       750,
-      350,
+      300,
       750
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -15.0,
-      "true_peak_dbtp": -5.39,
-      "target_lufs": -15.0,
-      "duration_s": 2.672
-    }
+    "voice_script": "緊急地震速報（予報）です。揺れに注意してください。",
+    "grade": ""
   },
   {
-    "id": "eew_forecast_c",
+    "id": "DEMO_eew-forecast_C",
+    "kind": "eew-forecast",
+    "variant": "C",
     "category": "eew_forecast",
-    "family": "C",
-    "title": "予報C（Chirp 系）",
+    "urgency": "warning",
+    "title": "予報 C",
     "summary": "柔らかいフィルターのかかった A5→E6 のスライドを 2 回。到達点でエレピが鳴る。",
     "rationale": [
-      "グライド幅を 5 度に抑え、時間も 2 倍にして切迫感を下げる"
+      "グライド幅を 5 度に抑え、時間も警報 C の約 2 倍にして切迫感を下げる"
     ],
-    "target_lufs": -15.0,
-    "loop": false,
+    "target_lufs": -25.0,
     "vibration_ms": [
       0,
       600,
       400,
       600
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -15.0,
-      "true_peak_dbtp": -6.93,
-      "target_lufs": -15.0,
-      "duration_s": 2.222
-    }
+    "voice_script": "緊急地震速報（予報）です。揺れに注意してください。",
+    "grade": ""
   },
   {
-    "id": "tsunami_swell_major",
+    "id": "DEMO_major-tsunami_A",
+    "kind": "major-tsunami",
+    "variant": "A",
     "category": "tsunami",
-    "family": "A",
-    "title": "津波A「Swell Horn」大津波警報",
-    "summary": "金管の減三和音が上ずりながら 3 回、速く寄せる。寄せるたびに水の層が重なる。",
+    "urgency": "critical",
+    "title": "津波 A「Swell Horn」大津波警報",
+    "summary": "金管の減三和音が 0.8 秒ずつ 3 回、速くふくらみ、頂点で短いアクセントを吹いて切る。",
     "rationale": [
-      "寄せる波を連想させる、倍音が開いていくクレッシェンドと水音",
-      "段階はうねりの回数・速さ・和音で区別（大津波＝3回・減三和音・上行）"
+      "持続音（うねり）と短いアクセントの組み合わせ。地震系の短い区切りの音と聞き分けられる",
+      "段階はうねりの回数・速さ・和音で区別（大津波＝3 回・減三和音）。音量だけには頼らない",
+      "第 2 版の上行グライドは、サイレンの音程の上げ下げと紛らわしいので取りやめた"
     ],
-    "target_lufs": -12.0,
-    "loop": true,
+    "target_lufs": -22.0,
     "vibration_ms": [
       0,
       800,
       220,
       800,
       220,
-      800,
-      900
+      800
     ],
-    "grade": "major",
-    "stats": {
-      "lufs": -12.0,
-      "true_peak_dbtp": -2.09,
-      "target_lufs": -12.0,
-      "duration_s": 3.74
-    }
+    "voice_script": "大津波警報が発表されました。直ちに高台や津波避難ビルなど、高い安全な場所へ避難してください。解除されるまで戻らないでください。",
+    "grade": "major"
   },
   {
-    "id": "tsunami_swell_warning",
+    "id": "DEMO_tsunami-warning_A",
+    "kind": "tsunami-warning",
+    "variant": "A",
     "category": "tsunami",
-    "family": "A",
-    "title": "津波A「Swell Horn」津波警報",
-    "summary": "金管の短三和音が 2 回、ゆっくり寄せる。",
+    "urgency": "critical",
+    "title": "津波 A「Swell Horn」津波警報",
+    "summary": "金管の短三和音が 1.2 秒ずつ 2 回、ゆっくりふくらむ。",
     "rationale": [
       "2 回・短三和音"
     ],
-    "target_lufs": -13.0,
-    "loop": true,
+    "target_lufs": -23.0,
     "vibration_ms": [
       0,
       1200,
       350,
-      1200,
       1200
     ],
-    "grade": "warning",
-    "stats": {
-      "lufs": -13.0,
-      "true_peak_dbtp": -3.14,
-      "target_lufs": -13.0,
-      "duration_s": 3.95
-    }
+    "voice_script": "津波警報が発表されました。高台や津波避難ビルなど、安全な場所へ避難してください。",
+    "grade": "warning"
   },
   {
-    "id": "tsunami_swell_advisory",
+    "id": "DEMO_tsunami-advisory_A",
+    "kind": "tsunami-advisory",
+    "variant": "A",
     "category": "tsunami",
-    "family": "A",
-    "title": "津波A「Swell Horn」津波注意報",
-    "summary": "空虚5度が 1 回、長く寄せる。ループしない。",
+    "urgency": "warning",
+    "title": "津波 A「Swell Horn」津波注意報",
+    "summary": "空虚5度が 2.2 秒、1 回だけふくらむ。アクセントなし。",
     "rationale": [
-      "1 回・空虚5度（中立）・ループなし"
+      "1 回・空虚5度（中立）・アクセントなし"
     ],
-    "target_lufs": -15.0,
-    "loop": false,
+    "target_lufs": -25.0,
     "vibration_ms": [
       0,
       2200
     ],
-    "grade": "advisory",
-    "stats": {
-      "lufs": -15.0,
-      "true_peak_dbtp": -6.28,
-      "target_lufs": -15.0,
-      "duration_s": 3.05
-    }
+    "voice_script": "津波注意報が発表されました。海の中や海岸付近から離れてください。",
+    "grade": "advisory"
   },
   {
-    "id": "tsunami_rhythm_major",
+    "id": "DEMO_major-tsunami_B",
+    "kind": "major-tsunami",
+    "variant": "B",
     "category": "tsunami",
-    "family": "B",
-    "title": "津波B「Rhythm」大津波警報",
-    "summary": "公的サイレンの吹鳴パターン（3 秒吹鳴・2 秒休止）を Sonae の金管和音で。",
+    "urgency": "critical",
+    "title": "津波 B「Pulse Horn」大津波警報",
+    "summary": "小さく持続する金管の和音の上で、短いアクセントを 3 連 × 3 回。",
     "rationale": [
-      "屋外サイレンと同じリズムなので、段階を知っている人には直感的",
-      "サイレン特有のうなり上げ（グライド）は使わず、音色は別物にする"
+      "第 2 版の B（自治体サイレンの吹鳴・休止の長さを借りた案）は、公的信号のリズムの模倣にあたるため取りやめ、独自の時間構造に置き換えた",
+      "A と同じ和音・水の層を使い、同じ「津波の音」と分かるようにする"
     ],
-    "target_lufs": -12.0,
-    "loop": true,
+    "target_lufs": -22.0,
     "vibration_ms": [
       0,
-      3000,
-      2000
+      100,
+      50,
+      100,
+      50,
+      100,
+      550,
+      100,
+      50,
+      100,
+      50,
+      100,
+      550,
+      100,
+      50,
+      100,
+      50,
+      100
     ],
-    "grade": "major",
-    "stats": {
-      "lufs": -12.0,
-      "true_peak_dbtp": -3.76,
-      "target_lufs": -12.0,
-      "duration_s": 5.0
-    }
+    "voice_script": "大津波警報が発表されました。直ちに高台や津波避難ビルなど、高い安全な場所へ避難してください。解除されるまで戻らないでください。",
+    "grade": "major"
   },
   {
-    "id": "tsunami_rhythm_warning",
+    "id": "DEMO_tsunami-warning_B",
+    "kind": "tsunami-warning",
+    "variant": "B",
     "category": "tsunami",
-    "family": "B",
-    "title": "津波B「Rhythm」津波警報",
-    "summary": "5 秒吹鳴・6 秒休止。",
+    "urgency": "critical",
+    "title": "津波 B「Pulse Horn」津波警報",
+    "summary": "持続する短三和音の上で、アクセントを 2 連 × 3 回。",
     "rationale": [
-      "1 周期 11 秒。休止中に通知を見落とす可能性がある"
+      "2 連・短三和音"
     ],
-    "target_lufs": -13.0,
-    "loop": true,
+    "target_lufs": -23.0,
     "vibration_ms": [
       0,
-      5000,
-      6000
+      100,
+      100,
+      100,
+      850,
+      100,
+      100,
+      100,
+      850,
+      100,
+      100,
+      100
     ],
-    "grade": "warning",
-    "stats": {
-      "lufs": -13.0,
-      "true_peak_dbtp": -4.75,
-      "target_lufs": -13.0,
-      "duration_s": 11.0
-    }
+    "voice_script": "津波警報が発表されました。高台や津波避難ビルなど、安全な場所へ避難してください。",
+    "grade": "warning"
   },
   {
-    "id": "tsunami_rhythm_advisory",
+    "id": "DEMO_tsunami-advisory_B",
+    "kind": "tsunami-advisory",
+    "variant": "B",
     "category": "tsunami",
-    "family": "B",
-    "title": "津波B「Rhythm」津波注意報",
-    "summary": "10 秒吹鳴・2 秒休止。",
+    "urgency": "warning",
+    "title": "津波 B「Pulse Horn」津波注意報",
+    "summary": "持続する空虚5度の上で、アクセントを 1 回 × 2 回。",
     "rationale": [
-      "10 秒の持続音はスマートフォンの通知音としては長い"
+      "1 回ずつ・空虚5度"
     ],
-    "target_lufs": -15.0,
-    "loop": false,
+    "target_lufs": -25.0,
     "vibration_ms": [
       0,
-      10000
+      100,
+      1200,
+      100
     ],
-    "grade": "advisory",
-    "stats": {
-      "lufs": -15.0,
-      "true_peak_dbtp": -7.34,
-      "target_lufs": -15.0,
-      "duration_s": 10.871
-    }
+    "voice_script": "津波注意報が発表されました。海の中や海岸付近から離れてください。",
+    "grade": "advisory"
   },
   {
-    "id": "quake_info_1",
+    "id": "DEMO_quake-info-1_A",
+    "kind": "quake-info-1",
+    "variant": "A",
     "category": "quake_info",
-    "family": "-",
+    "urgency": "notice",
     "title": "地震情報（震度1〜2）",
     "summary": "1 音のマリンバ。",
     "rationale": [
-      "音数で最大震度の大きさを伝える。画面を見なくても重大さが分かる"
+      "音数で最大震度の大きさを伝える。画面を見なくても重大さの見当がつく"
     ],
-    "target_lufs": -18.0,
-    "loop": false,
+    "target_lufs": -27.0,
     "vibration_ms": [
       0,
       60
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -18.0,
-      "true_peak_dbtp": -1.0,
-      "target_lufs": -18.0,
-      "duration_s": 2.004
-    }
+    "voice_script": "地震情報です。画面で震度と震源を確認してください。",
+    "grade": ""
   },
   {
-    "id": "quake_info_2",
+    "id": "DEMO_quake-info-2_A",
+    "kind": "quake-info-2",
+    "variant": "A",
     "category": "quake_info",
-    "family": "-",
+    "urgency": "notice",
     "title": "地震情報（震度3〜4）",
     "summary": "2 音（A5→D6）。",
     "rationale": [
       "モチーフの冒頭 2 音"
     ],
-    "target_lufs": -18.0,
-    "loop": false,
+    "target_lufs": -27.0,
     "vibration_ms": [
       0,
       60,
       110,
       60
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -18.0,
-      "true_peak_dbtp": -2.97,
-      "target_lufs": -18.0,
-      "duration_s": 2.182
-    }
+    "voice_script": "地震情報です。画面で震度と震源を確認してください。",
+    "grade": ""
   },
   {
-    "id": "quake_info_3",
+    "id": "DEMO_quake-info-3_A",
+    "kind": "quake-info-3",
+    "variant": "A",
     "category": "quake_info",
-    "family": "-",
+    "urgency": "notice",
     "title": "地震情報（震度5弱以上）",
-    "summary": "3 音のモチーフ全体。マレットを硬くし、ベルでオクターブ上を重ねる。",
+    "summary": "3 音のモチーフ全体。マレットを硬くし、オクターブ上を重ねる。",
     "rationale": [
-      "音色を硬くし、オクターブを重ねて存在感を上げる（ただし警報ではない）"
+      "音色を硬くして存在感を上げる（ただし警報ではないので、速い反復はしない）",
+      "第 2 版の FM ベルはチャイムと紛らわしいので外した"
     ],
-    "target_lufs": -16.0,
-    "loop": false,
+    "target_lufs": -26.0,
     "vibration_ms": [
       0,
       70,
@@ -397,40 +425,53 @@
       100,
       140
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -16.0,
-      "true_peak_dbtp": -3.94,
-      "target_lufs": -16.0,
-      "duration_s": 2.346
-    }
+    "voice_script": "地震情報です。画面で震度と震源を確認してください。",
+    "grade": ""
   },
   {
-    "id": "resolve",
+    "id": "DEMO_all-clear_A",
+    "kind": "all-clear",
+    "variant": "A",
     "category": "resolve",
-    "family": "-",
+    "urgency": "all-clear",
     "title": "取消・解除",
-    "summary": "モチーフを下行させ、エレピの長三和音をアルペジオで置いて閉じる。",
+    "summary": "モチーフを下行させ、エレピの長三和音をゆっくりアルペジオで置いて閉じる。",
     "rationale": [
-      "上行（警報・情報）に対して下行で「終わった」ことを示す",
-      "長三和音の協和と長い余韻で緊張を解く"
+      "上行（警報・情報）に対して下行で「情報が終わった」ことを示す。安全宣言ではない",
+      "第 2 版より残響を短くし（1.6→0.6 秒）、ベルを外した"
     ],
-    "target_lufs": -18.0,
-    "loop": false,
+    "target_lufs": -28.0,
     "vibration_ms": [
       0,
       60,
-      140,
+      180,
       60,
-      220,
+      260,
       300
     ],
-    "grade": "",
-    "stats": {
-      "lufs": -18.0,
-      "true_peak_dbtp": -4.88,
-      "target_lufs": -18.0,
-      "duration_s": 3.784
-    }
+    "voice_script": "情報が取り消し、または解除されました。自治体などの避難情報も確認してください。",
+    "grade": ""
+  },
+  {
+    "id": "DEMO_training_A",
+    "kind": "training",
+    "variant": "A",
+    "category": "training",
+    "urgency": "training",
+    "title": "訓練・テスト通知",
+    "summary": "同じ高さの柔らかい 2 打をゆっくり。モチーフを使わない穏やかな識別音。",
+    "rationale": [
+      "訓練・テスト通知が本物の警報・情報と取り違えられないよう、音高・リズム・音色をすべて変える",
+      "必ず「これは訓練です」の音声・表示と組み合わせる"
+    ],
+    "target_lufs": -28.0,
+    "vibration_ms": [
+      0,
+      60,
+      440,
+      60
+    ],
+    "voice_script": "これは訓練です。実際の災害情報ではありません。…（訓練の内容）…以上で訓練を終わります。",
+    "grade": ""
   }
 ]

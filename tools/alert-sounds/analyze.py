@@ -43,6 +43,11 @@ def load(path: Path) -> np.ndarray:
     return x.astype(np.float64)
 
 
+def oversampled(x: np.ndarray) -> np.ndarray:
+    """真のピーク（サンプル間ピーク）を見るための 4 倍オーバーサンプリング。"""
+    return signal.resample_poly(x, 4, 1)
+
+
 def phone_speaker(x: np.ndarray) -> np.ndarray:
     """典型的なスマートフォン内蔵スピーカーの周波数特性を粗く模擬する。"""
     hp = signal.butter(2, 600, "highpass", fs=SR, output="sos")
@@ -147,7 +152,7 @@ def texture(x):
 def analyze(x):
     meter = pyln.Meter(SR)
     lufs = meter.integrated_loudness(x)
-    tp = np.max(np.abs(signal.resample_poly(x, 4, 1)))
+    tp = np.max(np.abs(oversampled(x)))
     active = x[np.abs(x) > 1e-4]
     rms = np.sqrt(np.mean(active**2)) if len(active) else 1e-9
     ph = phone_speaker(x)
@@ -213,8 +218,7 @@ def main():
         if args.plots:
             out = Path(args.plots)
             out.mkdir(parents=True, exist_ok=True)
-            loops = 3 if m["loop"] and r["duration_s"] < 5 else 1
-            plot(x, m["title"], out / f"{m['id']}.png", loops)
+            plot(x, m["title"], out / f"{m['id']}.png", 1)
     keys = list(rows[0].keys())
     print("| " + " | ".join(keys) + " |")
     print("|" + "---|" * len(keys))

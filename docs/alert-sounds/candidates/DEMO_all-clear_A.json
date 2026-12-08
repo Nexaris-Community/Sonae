@@ -1,0 +1,76 @@
+{
+  "notice": "試作音です。実際の災害情報ではありません。閉鎖環境での試聴専用。自動再生しないでください。",
+  "id": "DEMO_all-clear_A",
+  "kind": "all-clear",
+  "variant": "A",
+  "urgency_label": "all-clear",
+  "urgency_note": "内部の設計ラベル。気象庁の警報区分や日本の警戒レベルとの対応表ではない",
+  "title": "取消・解除",
+  "generator": {
+    "script": "tools/alert-sounds/generate.py",
+    "seeded": true,
+    "target_lufs": -28.0,
+    "master": {
+      "comp": [
+        -20.0,
+        1.6
+      ],
+      "drive_db": 1.0,
+      "presence_db": 1.0,
+      "ceiling_db": -12.3,
+      "max_gr_db": 3.0
+    }
+  },
+  "sample_rate_hz": 48000,
+  "bits": 16,
+  "channels": 1,
+  "duration_s": 2.838,
+  "peak_dbfs": -17.38,
+  "true_peak_dbtp": -17.35,
+  "rms_dbfs": -29.06,
+  "clipped_samples": 0,
+  "dc_offset": -5.768e-05,
+  "lufs": -28.1,
+  "acoustic": {
+    "crest_db": 11.5,
+    "centroid_hz": 1284,
+    "speech_band_pct": 99.4,
+    "below_400_pct": 0.0,
+    "phone_delta_lu": 2.3,
+    "roughness_pct": 5.3,
+    "glimpse_bands": 3,
+    "glimpse_snr_db": 15.4,
+    "flux_pct": 2.7,
+    "density_pct": 0.07
+  },
+  "checks": {
+    "format_48k_16bit_mono": true,
+    "duration_2_to_6_seconds": true,
+    "no_clipping": true,
+    "peak_at_or_below_-12dBFS": true,
+    "silent_edges": true,
+    "small_dc_offset": true
+  },
+  "digital_checks_passed": true,
+  "not_tested": [
+    "実機での音圧（dB SPL）",
+    "人による認知・識別・誤認の試験",
+    "公式音・既存の通知音との混同試験",
+    "対象端末（スマートフォン・PC・館内スピーカー等）での再生",
+    "規格への適合",
+    "音声の明瞭度（音声ファイルは未作成）",
+    "高齢者・聴覚特性の異なる人による聴取"
+  ],
+  "vibration_ms": [
+    0,
+    60,
+    180,
+    60,
+    260,
+    300
+  ],
+  "voice_script": "情報が取り消し、または解除されました。自治体などの避難情報も確認してください。",
+  "voice_announcement_included": false,
+  "approved_for_public_use": false,
+  "approved_for_operation": false
+}

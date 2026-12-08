@@ -48,6 +48,26 @@ def stab(f0, dur: float, *, vel: float = 1.0, bright: float = 1.0, metal: float 
     return s.saturate(x, 5.0, mix=0.5) * vel
 
 
+def reed(f0, dur: float, *, vel: float = 1.0, scoop_cents: float = 0.0, seed: int = 0) -> np.ndarray:
+    """
+    リード（木管）風の短いパルス音。矩形に近いパルス波（奇数倍音が中心の「中空」な響き）を、
+    打鍵ごとに少し開くローパスと 2 kHz 付近の帯域（リードの共鳴）に通す。
+    調和的な FM（比 2）をアタックにだけ重ねて輪郭を付ける。金属的な濁り・うなり・強い歪みは入れない。
+    """
+    n = s.n_of(dur)
+    t = np.arange(n) / SR
+    f = s.arr(f0, n) * s.cents(scoop_cents * np.exp(-t / 0.025))
+    # パルス幅も時間とともに 0.42→0.3 へ動かし、倍音の並びそのものを変化させる
+    body = s.pulse(f, n, width=0.42 - 0.12 * np.clip(t / 0.08, 0, 1)) + 0.3 * s.supersaw(f, n, voices=3, detune_cents=3, seed=seed)
+    body = s.lowpass(body, f * (1.6 + 8.0 * vel * np.exp(-t / 0.03)), q=1.4)
+    body = body / (np.max(np.abs(body)) + 1e-12)
+    body = body + 0.35 * s.bandpass(body, 2_100, q=1.6)
+    edge = s.fm(f, n, ratio=2.0, index=1.6 * np.exp(-t / 0.02), seed=seed + 1) * np.exp(-t / 0.035)
+    x = (body + 0.25 * edge) * s.adsr(n, 0.004, 0.05, 0.75, 0.02)
+    x += tick(n, 0.18 * vel, lo=1_500, hi=4_500, dur=0.004, seed=seed + 2)
+    return s.saturate(x, 2.0, mix=0.3) * vel
+
+
 def mallet(f0: float, dur: float = 1.2, *, hardness: float = 0.5, tube: float = 0.35, seed: int = 0) -> np.ndarray:
     """
     マリンバ風の物理モデル寄りの打鍵音。
@@ -150,8 +170,8 @@ def wash(dur: float, env: np.ndarray, *, lo: float = 700, hi: float = 2_400, see
 
 def vocal(f0, dur: float, vowel: str, *, breath: float = 0.12, seed: int = 0) -> np.ndarray:
     """
-    母音のフォルマントを持つ声のような音（悲鳴・叫びの音響的特徴を借りる。人の声の録音は使わない）。
-    ノコギリ波＋息のノイズを、母音のフォルマントに通す。
+    母音のフォルマントを持つ、声のような柔らかい持続音（人の声の録音は使わない）。
+    ノコギリ波＋息のノイズを、母音のフォルマントに通す。予報の「オ」のような丸い母音に使う。
     """
     n = s.n_of(dur)
     f = s.arr(f0, n)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sonae 警報音の試聴</title>
-<meta name="claude:search" content="防災アプリの警報音候補（第 2 版）を聴き比べる試聴ボード。緊急地震速報・津波・地震情報・解除の合成音を再生し、スマートフォンのスピーカー模擬や交通騒音を重ねて確認できる。波形とバイブレーションのリズム、ラウドネスやラフネスなどの測定値をカードごとに表示する。">
+<meta name="claude:search" content="防災アプリ Sonae の警報音の試作（第 3 版）を聴き比べる試聴ボード。試作音であり実際の災害情報ではない。緊急地震速報・津波・地震情報・解除・訓練の合成音、測定値、音声の台本、未検証事項。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@
    TYPE Zen Kaku Gothic New 900 for titles + Noto Sans JP
    LAYOUT monitor full width under a modest title, transport row under it; channel cards in auto-fit grid; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--ink:light-dark(#121417,#eceef1);--mut:light-dark(#5b6270,#9aa2b0);--line:light-dark(#e3e6ea,#272b31);--panel:light-dark(#f5f6f8,#171a1f);--mon:light-dark(#14171c,#06080a);--wave:#e9edf2;
---eew:light-dark(#d7191c,#ff5a4f);--fc:light-dark(#e07800,#ffab3d);--ts:light-dark(#8b10c8,#c46bff);--info:light-dark(#1d5fd6,#6fa3ff);--ok:light-dark(#0f8a55,#3ccf8e)}
+--eew:light-dark(#d7191c,#ff5a4f);--fc:light-dark(#e07800,#ffab3d);--ts:light-dark(#8b10c8,#c46bff);--info:light-dark(#1d5fd6,#6fa3ff);--ok:light-dark(#0f8a55,#3ccf8e);--tr:light-dark(#56606e,#aab3bf)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -68,6 +68,10 @@ section{margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{font-size:13px;background:var(--panel);border-radius:6px;padding:1px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rec{font-size:13px;font-weight:700;color:var(--c);white-space:nowrap}
+.notice{border:2px solid var(--eew);border-radius:10px;padding:10px 14px;margin:14px 0 0;font-weight:700;max-width:70ch}
+.notice small{display:block;font-weight:400;color:var(--mut);margin-top:2px}
+.voice{margin:12px 0 0;padding:10px 12px;border-left:3px solid #ffb020;color:#e9edf2;font-size:14px}
+.voice b{display:block;font-size:12px;color:#9aa3b0;font-weight:500}
 .sub{font-size:15px;font-weight:700;margin:16px 0 0;color:var(--mut)}
 .err{color:var(--eew);font-weight:700}
 footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
@@ -78,45 +82,48 @@ footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
 <body>
 <div class="band"><div class="wrap">
   <h1>Sonae 警報音の試聴</h1>
-  <p class="lead">緊急地震速報・津波・地震情報・解除の候補 16 音。カードを選んで再生し、「スマホのスピーカー」「交通騒音」を重ねて聞き比べてください。すべてコードで合成し、レイヤー・フィルターの動き・残響・バス処理まで作り込んだ第 2 版です。実機での評価はまだです。</p>
+  <p class="notice">これは試作音です。実際の災害情報ではありません。<small>閉鎖環境での試聴用のオリジナル音で、公的な警報音でも認証済みの警報音でもありません。小さな音量から始め、ヘッドホンで大音量にしないでください。自動再生・繰り返し再生はしません。</small></p>
+  <p class="lead">緊急地震速報・津波・地震情報・解除・訓練の試作 17 音（第 3 版）。カードを選んで再生し、「スマホのスピーカー」「交通騒音」を重ねて聞き比べてください。公式音との誤認を避ける設計に改め、1 音 2〜6 秒・ピーク −12 dBFS 以下にそろえました。人による聴取試験・実機での音圧測定はまだです。</p>
 
   <div class="mon" id="mon">
     <div class="mon-top"><h2 id="m-title">読み込み中…</h2><span class="cat" id="m-cat"></span></div>
     <p id="m-sum"></p>
     <div class="fig"><canvas id="m-wave" aria-label="選択中の音の波形"></canvas></div>
     <div class="vib"><canvas id="m-vib" aria-label="バイブレーションのパターン"></canvas></div>
-    <div class="legend"><span><i style="background:#e9edf2"></i>波形（ループ時は 1 セル）</span><span><i style="background:#ffb020"></i>バイブレーション</span><span><i style="background:#ff5a4f"></i>再生位置</span></div>
+    <div class="legend"><span><i style="background:#e9edf2"></i>波形</span><span><i style="background:#ffb020"></i>バイブレーション</span><span><i style="background:#ff5a4f"></i>再生位置</span></div>
     <div class="stats" id="m-stats"></div>
     <ul class="why" id="m-why"></ul>
+    <p class="voice" id="m-voice"></p>
   </div>
 
   <div class="deck">
     <button class="play" id="b-play">▶ 再生</button>
-    <label class="tg"><input type="checkbox" id="t-loop" checked>警報はループ</label>
     <label class="tg"><input type="checkbox" id="t-phone">スマホのスピーカー</label>
     <label class="tg"><input type="checkbox" id="t-noise">交通騒音（同じ大きさ）</label>
-    <label class="vol">音量<input type="range" id="r-vol" min="0" max="1" step="0.01" value="0.6"></label>
+    <label class="vol">音量<input type="range" id="r-vol" min="0" max="1" step="0.01" value="0.3"></label>
   </div>
-  <p class="note">スマホのスピーカー: 600 Hz 以下と 8 kHz 以上を削り 1.5 kHz を持ち上げる模擬フィルター。交通騒音: 低域寄りのノイズを音と同じ実効値で重ねる（分析の「騒音下 SNR」と同じ条件）。スペースキーで再生・停止、← → で候補を移動。</p>
+  <p class="note">スマホのスピーカー: 600 Hz 以下と 8 kHz 以上を削り 1.5 kHz を持ち上げる模擬フィルター。交通騒音: 低域寄りのノイズを音と同じ実効値で重ねる（分析の「騒音下 SNR」と同じ条件）。音量は控えめな位置から始まります。再生中に別の音を選ぶと前の音は止まり、音が重なることはありません。スペースキーで再生・停止、← → で候補を移動。</p>
 </div></div>
 
 <div id="sections"></div>
 
 <footer class="band"><div class="wrap">
-  設計の根拠・指標の定義・組み込み方針は、リポジトリの <code>docs/alert-sounds/README.md</code>、生成コードは <code>tools/alert-sounds/</code> にあります。音は 48 kHz で合成し、この試聴ページ用に MP3 に変換しています。
+  設計の根拠・指標の定義・組み込み方針は、リポジトリの <code>docs/alert-sounds/README.md</code>、生成コードは <code>tools/alert-sounds/</code> にあります。音は 48 kHz / 16 bit で合成し、この試聴ページ用に MP3 に変換しています（変換後もピークとクリップを確認済み）。各音の生成条件・実測値・未検証事項は同名の JSON にあります。
 </div></footer>
 
 <script>
 {
 const DATA = __DATA__;
 const CATS = [
-  {k:'eew_warning', name:'緊急地震速報（警報）', c:'--eew', note:'3 案。いずれも 1.3 秒前後のセルを継ぎ目なくループします。'},
-  {k:'eew_forecast', name:'緊急地震速報（予報）', c:'--fc', note:'各警報案と対になる、緊急度を下げた版。2 回だけ鳴ります。'},
-  {k:'tsunami', name:'津波', c:'--ts', note:'A はうねりの回数と和音、B は自治体サイレンの吹鳴・休止の長さで段階を区別します。'},
+  {k:'eew_warning', name:'緊急地震速報（警報）', c:'--eew', note:'3 案。短い区切りのある音を 3〜6 回だけ鳴らして終わります（約 3.5 秒）。'},
+  {k:'eew_forecast', name:'緊急地震速報（予報）', c:'--fc', note:'各警報案と対になる、テンポと音色の硬さを下げた版。'},
+  {k:'tsunami', name:'津波', c:'--ts', note:'持続する金管の和音と短いアクセント。段階はうねり・アクセントの数と和音で区別します。'},
   {k:'quake_info', name:'地震情報', c:'--info', note:'音数で最大震度の大きさを伝えます。'},
-  {k:'resolve', name:'取消・解除', c:'--ok', note:'モチーフを下行させ、長三和音で閉じます。'},
+  {k:'resolve', name:'取消・解除', c:'--ok', note:'モチーフを下行させて閉じます。安全宣言ではありません。'},
+  {k:'training', name:'訓練・テスト', c:'--tr', note:'本物の警報・情報と取り違えないための穏やかな識別音。'},
 ];
-const REC = {eew_warning_a:'推奨', eew_warning_b:'選択肢（強め）', eew_forecast_a:'推奨', tsunami_swell_major:'推奨', tsunami_swell_warning:'推奨', tsunami_swell_advisory:'推奨', tsunami_rhythm_major:'選択肢', tsunami_rhythm_warning:'選択肢', tsunami_rhythm_advisory:'選択肢'};
+const REC = {'DEMO_eew-warning_A':'推奨', 'DEMO_eew-warning_B':'選択肢', 'DEMO_eew-forecast_A':'推奨', 'DEMO_major-tsunami_A':'推奨', 'DEMO_tsunami-warning_A':'推奨', 'DEMO_tsunami-advisory_A':'推奨', 'DEMO_major-tsunami_B':'選択肢', 'DEMO_tsunami-warning_B':'選択肢', 'DEMO_tsunami-advisory_B':'選択肢'};
+const URG = {critical:'critical', warning:'warning', notice:'notice', 'all-clear':'all-clear', training:'training'};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fmt = (v, d=1) => (v<0?'−':'') + Math.abs(v).toFixed(d);
 const byId = Object.fromEntries(DATA.map(d => [d.id, d]));
@@ -128,7 +135,7 @@ const sec = document.getElementById('sections');
 sec.innerHTML = CATS.map(cat => {
   const items = DATA.filter(d => d.category === cat.k);
   const groups = cat.k === 'tsunami'
-    ? [['A「Swell Horn」', items.filter(d => d.family === 'A')], ['B「Rhythm」', items.filter(d => d.family === 'B')]]
+    ? [['A「Swell Horn」', items.filter(d => d.variant === 'A')], ['B「Pulse Horn」', items.filter(d => d.variant === 'B')]]
     : [['', items]];
   return `<section class="band" style="--c:var(${cat.c});padding-top:12px"><div class="wrap">
     <div class="sec-h"><h2>${esc(cat.name)}</h2><p>${esc(cat.note)}</p></div>
@@ -138,7 +145,7 @@ sec.innerHTML = CATS.map(cat => {
         <button class="pbtn" data-play="${esc(d.id)}" aria-label="${esc(d.title)}を再生">▶</button></div>
         <p>${esc(d.summary)}</p>
         <div class="mini"><canvas data-mini="${esc(d.id)}"></canvas></div>
-        <div class="chips"><span>${fmt(m.duration_s,2)} 秒${d.loop ? '・ループ' : ''}</span><span>${fmt(m.lufs)} LUFS</span><span>ラフネス ${fmt(m.roughness_pct)}%</span><span>騒音下 ${fmt(m.glimpse_snr_db)} dB</span></div>
+        <div class="chips"><span>${fmt(m.duration_s,2)} 秒</span><span>${esc(URG[d.urgency])}</span><span>${fmt(m.lufs)} LUFS</span><span>ラフネス ${fmt(m.roughness_pct)}%</span><span>騒音下 ${fmt(m.glimpse_snr_db)} dB</span></div>
       </div>`; }).join('')}</div>`).join('')}
   </div></section>`;
 }).join('');
@@ -146,7 +153,7 @@ sec.innerHTML = CATS.map(cat => {
 // ---------------------------------------------------------------- audio
 let ctx = null, chain = null, cur = null, src = null, noiseSrc = null, startAt = 0, playing = false;
 const buffers = {}, peaks = {};
-let sel = 'eew_warning_a';
+let sel = 'DEMO_eew-warning_A';
 
 function catOf(d) { return CATS.find(c => c.k === d.category); }
 
@@ -219,7 +226,6 @@ async function play(id) {
     stop(); select(id);
     const buf = await load(id);
     src = ctx.createBufferSource(); src.buffer = buf;
-    src.loop = byId[id].loop && document.getElementById('t-loop').checked;
     src.connect(chain.input); startAt = ctx.currentTime; src.start();
     const me = src; src.onended = () => { if (src === me) { src = null; playing = false; setNoise(); paintButtons(); } };
     playing = true; setNoise(); paintButtons(); requestAnimationFrame(tick);
@@ -256,7 +262,6 @@ function drawVib(cv, id, pos) {
 function tick() {
   if (!playing || !src) { drawMon(null); return; }
   const dur = src.buffer.duration; let el = ctx.currentTime - startAt;
-  if (src.loop) el %= dur;
   drawMon(Math.min(1, el / dur)); requestAnimationFrame(tick);
 }
 
@@ -270,9 +275,10 @@ function select(id) {
   document.getElementById('m-title').textContent = d.title;
   const tag = document.getElementById('m-cat'); tag.textContent = cat.name + (REC[id] ? '・' + REC[id] : ''); tag.style.background = css(cat.c);
   document.getElementById('m-sum').textContent = d.summary;
-  const st = [['長さ', fmt(m.duration_s, 2) + ' 秒'], ['ラウドネス', fmt(m.lufs) + ' LUFS'], ['ラフネス', fmt(m.roughness_pct) + '%'], ['騒音下 SNR', fmt(m.glimpse_snr_db) + ' dB'], ['音色の動き', fmt(m.flux_pct) + '%'], ['重心', Math.round(m.centroid_hz) + ' Hz']];
+  const st = [['長さ', fmt(m.duration_s, 2) + ' 秒'], ['ラウドネス', fmt(m.lufs) + ' LUFS'], ['ラフネス', fmt(m.roughness_pct) + '%'], ['騒音下 SNR', fmt(m.glimpse_snr_db) + ' dB'], ['音色の動き', fmt(m.flux_pct) + '%'], ['ピーク', fmt(m.true_peak_dbtp) + ' dBTP']];
   document.getElementById('m-stats').innerHTML = st.map(([k, v]) => `<div><b>${esc(v)}</b>${esc(k)}</div>`).join('');
   document.getElementById('m-why').innerHTML = d.rationale.map(r => `<li>${esc(r)}</li>`).join('');
+  document.getElementById('m-voice').innerHTML = `<b>音のあとに続ける音声の案（台本のみ・音声ファイルは未作成）</b>${esc(d.voice_script)}`;
   try { localStorage.setItem('sonae-sel', id); } catch (e) {}
   if (peaks[id]) drawMon(null); else load(id).then(() => drawMon(null)).catch(() => {});
 }
@@ -286,7 +292,6 @@ sec.addEventListener('click', e => {
 document.getElementById('b-play').addEventListener('click', () => playing ? stop() : play(sel));
 document.getElementById('t-phone').addEventListener('change', routePhone);
 document.getElementById('t-noise').addEventListener('change', () => { if (ctx) setNoise(); });
-document.getElementById('t-loop').addEventListener('change', () => { if (src) src.loop = byId[sel].loop && document.getElementById('t-loop').checked; });
 document.getElementById('r-vol').addEventListener('input', setVol);
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,button')) { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; }

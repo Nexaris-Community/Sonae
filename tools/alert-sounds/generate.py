@@ -1,13 +1,16 @@
 """
-Sonae 警報音の候補を合成して書き出す。
+Sonae 警報音の試作（第 3 版）を合成し、検証結果と一緒に書き出す。
 
-    python tools/alert-sounds/generate.py [出力先] [--wav] [--mp3]
+    python tools/alert-sounds/generate.py [出力先] [--mp3] [--ogg]
+
+ここで作るのは閉鎖環境での試聴用の試作音であり、公的な警報音でも認証済みの警報音でもない。
+自動再生・無限ループはしない（1 ファイル 2〜6 秒の有限長）。
 
 出力（既定: docs/alert-sounds/candidates/）
-- <id>.ogg      アプリ組み込み用（Vorbis q6）
-- <id>.mp3      試聴ページ用（--mp3）
-- <id>.wav      24bit マスター（--wav。リポジトリには含めない）
-- manifest.json 各候補のメタデータ・ラウドネス・バイブレーションパターン
+- DEMO_<kind>_<variant>.wav   48 kHz / 16 bit / モノラル。ピーク −12 dBFS 以下
+- DEMO_<kind>_<variant>.json  生成条件・実測値・デジタル検証の結果・未検証事項
+- manifest.json               全候補のメタデータ（試聴ページと analyze.py が読む）
+- --mp3 / --ogg               試聴ページ用・組み込み検討用の圧縮版（再デコードしてピークとクリップを確認する）
 
 乱数はすべて固定シードなので、同じ環境なら同じ音が生成される。
 """
@@ -25,31 +28,37 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
+import analyze
 import instruments as ins
 import synth as s
 
 SR = s.SR
+PEAK_DBFS = -12.0  # 試作用の上限（音圧・安全性の保証ではない）
+MIN_S, MAX_S = 2.0, 6.0
+NOTICE = "試作音です。実際の災害情報ではありません。閉鎖環境での試聴専用。自動再生しないでください。"
 
 # ------------------------------------------------------------------ 共通モチーフ
 #
-# Sonae の「声」: 完全4度上行 → 長2度上行（A5 → D6 → E6）。
-# 情報系（予報・地震情報・解除）では協和的にそのまま、警報系では同じ音高を非調和な金属音・速いリズムで
-# 「崩した」形で使う。カテゴリが違っても同じアプリの音だと学習でき、かつ情報と警報を取り違えにくい。
+# Sonae の「声」: 完全4度上行 → 長2度上行（A5 → D6 → E6）。基音は 880〜1320 Hz で、
+# 小型スピーカーでも聞こえやすい 400〜1600 Hz の範囲に主成分が入る。
+# 情報系（予報・地震情報・解除）では協和的にそのまま、警報系では同じ音高を速いリズムと硬い音色で使う。
 A5, D6, E6 = s.note_hz("A5"), s.note_hz("D6"), s.note_hz("E6")
-CS6 = s.note_hz("C#6")
+CS6, G5 = s.note_hz("C#6"), s.note_hz("G5")
 
 
 @dataclass
 class Candidate:
-    id: str
-    category: str  # eew_warning / eew_forecast / tsunami / quake_info / resolve
-    family: str  # A / B / C / -
+    id: str  # DEMO_<kind>_<variant>
+    kind: str  # eew-warning / eew-forecast / major-tsunami / tsunami-warning / tsunami-advisory / quake-info-N / all-clear / training
+    variant: str  # A / B / C
+    category: str  # 試聴ページのまとまり: eew_warning / eew_forecast / tsunami / quake_info / resolve / training
+    urgency: str  # 内部の設計ラベル: critical / warning / notice / all-clear / training（公的な警報区分との対応表ではない）
     title: str
     summary: str
     rationale: list[str]
     target_lufs: float
-    loop: bool
-    vibration_ms: list[int]  # VibrationEffect.createWaveform の timings（待機, 振動, 待機, 振動, ...）
+    vibration_ms: list[int]  # VibrationEffect.createWaveform の timings（待機, 振動, 待機, ...）。繰り返さない
+    voice_script: str  # 音のあとに続ける音声の台本（音声ファイルは未作成）
     grade: str = ""
     audio: np.ndarray | None = field(default=None, repr=False)
     stats: dict = field(default_factory=dict)
@@ -60,7 +69,7 @@ def blank(dur: float) -> np.ndarray:
 
 
 def choke(x: np.ndarray, keep: float, fade: float = 0.07) -> np.ndarray:
-    """keep 秒後に余韻を止める（次の音と長2度で重なってうなるのを防ぐ。奏者が鍵盤を手で止めるのと同じ）。"""
+    """keep 秒後に余韻を止める（次の音と重なってうなるのを防ぐ。奏者が鍵盤を手で止めるのと同じ）。"""
     n, f = s.n_of(keep), s.n_of(fade)
     if n + f >= len(x):
         return x
@@ -70,368 +79,508 @@ def choke(x: np.ndarray, keep: float, fade: float = 0.07) -> np.ndarray:
     return y
 
 
-def cell(x: np.ndarray, dur: float) -> np.ndarray:
-    """ループ用に長さを dur 秒ちょうどにそろえる（はみ出した余韻は先頭へ回り込ませる）。"""
-    n = s.n_of(dur)
-    out = np.zeros(n)
-    for k in range(0, len(x), n):
-        chunk = x[k:k + n]
-        out[: len(chunk)] += chunk
-    return out
+def repeat(phrase, times: int, period: float) -> np.ndarray:
+    """1 フレーズを period 秒間隔で times 回だけ置く（有限回。ファイル自体はループしない）。"""
+    track = blank(period * times)
+    for k in range(times):
+        track = s.place(track, phrase(k), k * period)
+    return track
 
 
-def tremolo(x: np.ndarray, rate: float, depth: float) -> np.ndarray:
-    """
-    振幅変調。30〜150 Hz の変調は「ラフネス（粗さ）」として知覚され、
-    悲鳴やアラームに共通する聴覚上の特徴（Arnal et al., 2015, Current Biology）。
-    """
+def tremolo(x: np.ndarray, rate, depth) -> np.ndarray:
     t = np.arange(len(x)) / SR
     return x * (1 - depth * (0.5 - 0.5 * np.cos(2 * np.pi * rate * t)))
 
 
-# ------------------------------------------------------------------ 緊急地震速報（警報）
+def room(x: np.ndarray, *, t60: float = 0.4, send_db: float = -20.0, size: float = 0.6) -> np.ndarray:
+    """小さな部屋の短い響きだけを足す（長いリバーブは注意喚起の輪郭をぼかし、音声への接続も遅らせる）。"""
+    return s.trim_tail(s.reverb(x, t60=t60, send_db=send_db, loop=False, size=size, predelay=0.006))
+
+
+# ------------------------------------------------------------------ 緊急地震速報（警報）= critical
+#
+# 地震系の方向性: 短い区切りのある複合音。注意喚起を早く終え、音声・画面へつなぐ。
+# 津波系（持続音＋水の層）と違い、持続する下敷きを持たない。
 
 
 def eew_warning_a() -> np.ndarray:
     """
     Pulse Burst: モチーフの音高（A5/D6）のシンセスタブを 5 連打し、間隔を 160→100 ms に詰めながら
-    ベロシティも上げていく（だんだん明るく・強く）。最後に E6 の長い音がフィルターを開きながら上ずる。
-    非調和な金属成分はアタックにだけ乗せ、音程感は保つ。小さな部屋の響きで「その場で鳴っている」実在感を出す。
+    ベロシティも上げる。最後に E6 の長い音がフィルターを開きながら 70 cent 上ずる。1.25 秒 × 3 回。
     """
-    dur = 1.25
-    track = blank(dur)
-    onsets = [0.0, 0.16, 0.30, 0.42, 0.52]
-    vels = [0.72, 0.78, 0.85, 0.92, 1.0]
-    for i, (at, v) in enumerate(zip(onsets, vels)):
-        f = A5 if i % 2 == 0 else D6
-        x = ins.stab(f, 0.095, vel=v, bright=0.9, metal=0.4, decay=0.045, sustain=0.55, release=0.025, seed=10 + i)
-        track = s.place(track, x, at)
-    n = s.n_of(0.37)
-    t = np.arange(n) / SR
-    rise = s.cents(70 * np.clip(t / 0.3, 0, 1) ** 1.5)
-    last = ins.stab(E6, 0.37, vel=1.0, bright=1.25, metal=0.3, decay=0.35, sustain=0.85, release=0.07, pitch=rise, seed=20)
-    octave = ins.stab(E6 * 2, 0.37, vel=0.6, bright=0.6, metal=0.0, decay=0.3, sustain=0.9, release=0.07, pitch=rise, seed=21)
-    last += 0.28 * octave * np.clip(t / 0.2, 0, 1)
-    track = s.place(track, last, 0.62)
-    track = cell(track, dur)
-    return s.reverb(track, t60=0.4, send_db=-18, loop=True, size=0.6, predelay=0.006)
+    def phrase(k):
+        track = blank(1.0)
+        for i, (at, v) in enumerate(zip([0.0, 0.16, 0.30, 0.42, 0.52], [0.72, 0.78, 0.85, 0.92, 1.0])):
+            f = A5 if i % 2 == 0 else D6
+            x = ins.stab(f, 0.095, vel=v, bright=0.9, metal=0.3, decay=0.045, sustain=0.55, release=0.025,
+                         seed=10 + i + 7 * k)
+            track = s.place(track, x, at)
+        n = s.n_of(0.37)
+        t = np.arange(n) / SR
+        rise = s.cents(70 * np.clip(t / 0.3, 0, 1) ** 1.5)
+        last = ins.stab(E6, 0.37, vel=1.0, bright=1.1, metal=0.25, decay=0.35, sustain=0.85, release=0.07, pitch=rise,
+                        seed=20 + k)
+        octave = ins.stab(E6 * 2, 0.37, vel=0.6, bright=0.6, metal=0.0, decay=0.3, sustain=0.9, release=0.07,
+                          pitch=rise, seed=24 + k)
+        return s.place(track, last + 0.25 * octave * np.clip(t / 0.2, 0, 1), 0.62)
+
+    return room(repeat(phrase, 3, 1.25), t60=0.35, send_db=-21)
 
 
 def eew_warning_b() -> np.ndarray:
     """
-    Tremor: 母音「ア」のフォルマントを持つ声のような 2 音（A#5/B5、短2度のうなり 56 Hz）に
-    70 Hz の振幅変調を重ね、人の悲鳴と同じ「ラフネス」帯域（30〜150 Hz）に変調を集める。
-    吹鳴ごとに 45 cent 下がり、2 回目だけ少し弱くして「叫び」の抑揚を付ける。
+    Pulse Gate: リード風の短いパルスでモチーフ（A5→D6→E6）を一定のテンポ（110 ms 間隔）で 3 連打し、
+    250 ms 休む。これを 6 回。速さは一定のまま「タタタ・タタタ」という区切りのリズムで注意を引く。
+    2 音を交互に鳴らす形（サイレンや他国の警報に多い）や、同時に鳴らす不協和な 2 音は使わない。
     """
-    dur = 1.6
-    track = blank(dur)
-    for i, (at, acc) in enumerate([(0.0, 1.0), (0.42, 0.88), (0.84, 1.0)]):
-        d = 0.33
-        n = s.n_of(d)
-        drop = s.cents(np.linspace(0, -45, n))
-        x = ins.vocal(s.note_hz("A#5") * drop, d, "a", seed=30 + i) + ins.vocal(s.note_hz("B5") * drop, d, "a", seed=40 + i)
-        x = tremolo(x, rate=70, depth=0.55) * s.adsr(n, 0.012, 0.25, 0.8, 0.05)
-        x += ins.tick(n, 0.25, lo=1_800, hi=5_000, dur=0.008, seed=50 + i)
-        track = s.place(track, s.saturate(x, 6.0, mix=0.5) * acc, at)
-    track = cell(track, dur)
-    return s.reverb(track, t60=0.35, send_db=-19, loop=True, size=0.5, predelay=0.005)
+    def group(k):
+        track = blank(0.5)
+        lift = 0.85 + 0.03 * k  # グループごとに少しずつ明るく
+        for i, f in enumerate([A5, D6, E6]):
+            d = 0.085 if i < 2 else 0.12
+            x = ins.reed(f, d, vel=lift if i < 2 else min(1.0, lift + 0.1), scoop_cents=0 if i < 2 else -50,
+                         seed=30 + 3 * k + i)
+            if i == 2:  # 3 音目はノコギリ波のスタブを薄く重ね、フィルターの開きで「区切り」を強調する
+                x = x + 0.3 * ins.stab(f, d, vel=0.8, bright=0.8, metal=0.0, decay=0.08, sustain=0.6,
+                                       release=0.02, detune=4.0, seed=50 + k)
+            track = s.place(track, x, i * 0.11)
+        return track
+
+    return room(repeat(group, 6, 0.58), t60=0.3, send_db=-22, size=0.5)
 
 
 def eew_warning_c() -> np.ndarray:
     """
-    Chirp Triplet: 560 Hz から駆け上がるスタブを「タ・タ・ターン」で。
-    3 音目は頂点で 11 Hz のトレモロ（ラフネス帯域の外）とフィルターの開きで張り詰めさせる。
+    Chirp Triplet: 560 Hz から 0.16 秒で駆け上がるスタブを「タ・タ・ターン」で。1.3 秒 × 3 回。
+    掃引は短く（サイレンの数秒かけた上下とは時間の桁が違う）、3 音目の頂点だけ 11 Hz の揺れを付ける。
     """
-    dur = 1.3
-    track = blank(dur)
-    for i, (at, d, top) in enumerate([(0.0, 0.13, 1500), (0.19, 0.13, 1500), (0.38, 0.42, 1700)]):
-        n = s.n_of(d)
-        sweep = min(d, 0.16)
-        f = np.concatenate([560 * (top / 560) ** np.linspace(0, 1, s.n_of(sweep)) ** 0.8, np.full(n - s.n_of(sweep), top)])
-        x = ins.stab(f, d, vel=0.9 if i < 2 else 1.0, bright=0.7 if i < 2 else 1.1, metal=0.2, decay=0.2, sustain=0.85,
-                     release=0.05, detune=5.0, seed=60 + i)
-        if i == 2:
-            t = np.arange(n) / SR
-            x = tremolo(x, 11, 0.35 * np.clip((t - 0.16) / 0.1, 0, 1))
-        track = s.place(track, x, at)
-    track = cell(track, dur)
-    return s.reverb(track, t60=0.4, send_db=-18, loop=True, size=0.6, predelay=0.006)
+    def phrase(k):
+        track = blank(1.0)
+        for i, (at, d, top) in enumerate([(0.0, 0.13, 1500), (0.19, 0.13, 1500), (0.38, 0.42, 1700)]):
+            n = s.n_of(d)
+            sweep = min(d, 0.16)
+            f = np.concatenate([560 * (top / 560) ** np.linspace(0, 1, s.n_of(sweep)) ** 0.8,
+                                np.full(n - s.n_of(sweep), top)])
+            x = ins.stab(f, d, vel=0.9 if i < 2 else 1.0, bright=0.7 if i < 2 else 1.0, metal=0.15, decay=0.2,
+                         sustain=0.85, release=0.05, detune=5.0, seed=60 + i + 5 * k)
+            if i == 2:
+                t = np.arange(n) / SR
+                x = tremolo(x, 11, 0.3 * np.clip((t - 0.16) / 0.1, 0, 1))
+            track = s.place(track, x, at)
+        return track
+
+    return room(repeat(phrase, 3, 1.3), t60=0.35, send_db=-21)
 
 
-# ------------------------------------------------------------------ 緊急地震速報（予報）
+# ------------------------------------------------------------------ 緊急地震速報（予報）= warning
 
 
 def eew_forecast_a() -> np.ndarray:
-    """Pulse 系の予報: エレピでモチーフ A5→D6→E6 を 2 回。下に空虚5度のパッドを薄く敷く。"""
-    track = blank(2.3)
-    for base in (0.0, 1.05):
-        for i, (at, f, v) in enumerate([(0.0, A5, 0.7), (0.22, D6, 0.75), (0.44, E6, 0.85)]):
-            x = ins.epiano(f, 0.9, vel=v, seed=70 + i)
-            if i < 2:
-                x = choke(x, 0.3)
-            track = s.place(track, x, base + at)
-    track += 0.07 * np.pad(ins.pad([A5, E6], 2.1, attack=0.3, release=0.6, seed=75), (0, len(track) - s.n_of(2.1)))
-    return s.trim_tail(s.reverb(track, t60=1.0, send_db=-13, loop=False, size=1.0))
+    """
+    モチーフを「タ・タ・ターン」で 1 回だけ。エレピに柔らかいスタブを薄く重ね、最後の E6 を伸ばして閉じる。
+    チャイムやベルの音色・上行アルペジオの 2 回反復は使わない（既存の報知チャイムとの混同を避ける）。
+    """
+    track = blank(2.0)
+    for i, (at, f, d, v) in enumerate([(0.0, A5, 0.5, 0.65), (0.2, D6, 0.5, 0.7), (0.4, E6, 1.3, 0.8)]):
+        x = ins.epiano(f, d + 0.3, vel=v, seed=70 + i)
+        soft = ins.stab(f, d, vel=0.45, bright=0.35, metal=0.0, decay=0.25, sustain=0.2, release=0.2, detune=4.0,
+                        seed=74 + i)
+        x = x + 0.22 * np.pad(soft, (0, len(x) - len(soft)))
+        if i < 2:
+            x = choke(x, 0.19)
+        else:
+            # 伸ばす E6: ゆっくり開くローパスのユニゾン（0.6 秒かけて倍音が増える）と遅れて深まるビブラートで、
+            # 打鍵のあとも音色が動き続けるようにする
+            n = s.n_of(d)
+            t = np.arange(n) / SR
+            ff = f * s.cents(6 * np.clip((t - 0.3) / 0.4, 0, 1) * np.sin(2 * np.pi * 5.2 * t))
+            sus = s.lowpass(s.supersaw(ff, n, voices=3, detune_cents=4, seed=78), ff * (1.1 + 3.2 * np.clip(t / 0.6, 0, 1)), q=0.8)
+            sus = sus / (np.max(np.abs(sus)) + 1e-12) * s.adsr(n, 0.08, 1.0, 1.0, 0.35)
+            x = x + 0.3 * np.pad(sus, (0, len(x) - n))
+        track = s.place(track, x, at)
+    return room(track, t60=0.5, send_db=-19, size=0.8)
 
 
 def eew_forecast_b() -> np.ndarray:
-    """Tremor 系の予報: 母音「オ」の声のような完全5度（A5+E6）を 2 回ふくらませる。変調もうなりもない。"""
-    track = blank(2.3)
-    for k, at in enumerate((0.0, 1.1)):
+    """母音「オ」の響きを持つ完全5度（A5+E6）を 2 回ふくらませる。変調もうなりもない。"""
+    def swell(k):
         d = 0.75
         n = s.n_of(d)
         x = ins.vocal(A5, d, "o", breath=0.06, seed=80 + k) + 0.8 * ins.vocal(E6, d, "o", breath=0.06, seed=85 + k)
-        x *= s.adsr(n, 0.09, 1.0, 1.0, 0.32)
-        track = s.place(track, x, at)
-    return s.trim_tail(s.reverb(track, t60=1.1, send_db=-13, loop=False))
+        return x * s.adsr(n, 0.09, 1.0, 1.0, 0.32)
+
+    return room(repeat(swell, 2, 1.05), t60=0.5, send_db=-19, size=0.8)
 
 
 def eew_forecast_c() -> np.ndarray:
-    """
-    Chirp 系の予報: 柔らかいフィルターのかかったスライド（A5→E6）を 2 回。
-    動く音程に残響を深くかけると細かい揺れ（ラフネス）が出るので、残響は他の予報より 4 dB 浅くする。
-    """
-    track = blank(2.2)
-    for k, at in enumerate((0.0, 1.0)):
+    """柔らかいフィルターのかかった A5→E6 のスライド（0.28 秒）を 2 回。到達点でエレピが鳴る。"""
+    def slide(k):
         d = 0.6
         n = s.n_of(d)
-        f = np.concatenate([A5 * (E6 / A5) ** np.linspace(0, 1, s.n_of(0.28)), np.full(n - s.n_of(0.28), E6)])
+        g = s.n_of(0.28)
+        f = np.concatenate([A5 * (E6 / A5) ** np.linspace(0, 1, g), np.full(n - g, E6)])
         osc = s.supersaw(f, n, voices=3, detune_cents=4, seed=90 + k)
         x = s.lowpass(osc, f * 2.6, q=1.0) * s.adsr(n, 0.05, 1.0, 1.0, 0.22)
-        x = x / (np.max(np.abs(x)) + 1e-12) + 0.35 * ins.epiano(E6, d, vel=0.5, seed=95 + k) * np.r_[np.zeros(s.n_of(0.28)), np.ones(n - s.n_of(0.28))]
-        track = s.place(track, x, at)
-    return s.trim_tail(s.reverb(track, t60=1.0, send_db=-17, loop=False))
+        return x / (np.max(np.abs(x)) + 1e-12) + 0.35 * ins.epiano(E6, d, vel=0.5, seed=95 + k) * np.r_[np.zeros(g), np.ones(n - g)]
+
+    return room(repeat(slide, 2, 1.0), t60=0.45, send_db=-21, size=0.8)
 
 
 # ------------------------------------------------------------------ 津波
+#
+# 津波系の方向性: まとまりのある持続音と短いアクセント。地震系との違いは「持続する金管の和音＋水の層」。
+# 段階は 1 フレーズ内の時間構造（うねり・アクセントの数と間隔）と和音で区別し、音量だけでは区別しない。
+# 音程を数秒かけて上げ下げする形はサイレンと紛らわしいので使わない（音高は固定）。
 
-
-# 段階ごとの和音: 大津波＝減三和音＋上行グライド（不安定）、津波警報＝短三和音、注意報＝空虚5度（中立）
 TSUNAMI_CHORDS = {
-    "major": [s.note_hz("A5"), s.note_hz("C6"), s.note_hz("D#6")],
-    "warning": [s.note_hz("A5"), s.note_hz("C6"), s.note_hz("E6")],
-    "advisory": [s.note_hz("A5"), s.note_hz("E6")],
+    "major": [s.note_hz("A5"), s.note_hz("C6"), s.note_hz("D#6")],  # 減三和音（不安定）
+    "warning": [s.note_hz("A5"), s.note_hz("C6"), s.note_hz("E6")],  # 短三和音
+    "advisory": [s.note_hz("A5"), s.note_hz("E6")],  # 空虚5度（中立）
 }
+
+
+def accent(chord, seed: int, level: float = 1.0) -> np.ndarray:
+    """金管の和音を短く強く吹く（0.14 秒）。うねりの頂点やパルスに使う。"""
+    d = 0.14
+    n = s.n_of(d)
+    env = s.adsr(n, 0.006, 0.06, 0.6, 0.05)
+    x = ins.brass_section(chord, d, env, seed=seed, stagger=0.004)
+    return x / (np.max(np.abs(x)) + 1e-12) * level
 
 
 def tsunami_swell(grade: str) -> np.ndarray:
     """
-    Swell Horn: 波が寄せるように金管の和音がふくらみ、寄せる瞬間に水の「ザーッ」という層が重なる。
-    段階は「1 セル内のうねりの数・速さ・和音」で区別する。
-    大津波: 0.8 秒×3 回（速い）→ 休符、津波警報: 1.2 秒×2 回、注意報: 2.2 秒×1 回（ループしない）。
+    Swell Horn: 金管の和音がふくらみ、頂点で短いアクセントを吹いて切る。ふくらむときに水の「ザーッ」という層が重なる。
+    大津波: 0.8 秒 × 3 回（速い・減三和音）、津波警報: 1.2 秒 × 2 回（短三和音）、注意報: 2.2 秒 × 1 回（空虚5度・アクセントなし）。
     """
     chord = TSUNAMI_CHORDS[grade]
-    if grade == "major":
-        n_sw, on, gap, rest, glide_c = 3, 0.8, 0.22, 0.9, 80
-    elif grade == "warning":
-        n_sw, on, gap, rest, glide_c = 2, 1.2, 0.35, 1.2, 0
-    else:
-        n_sw, on, gap, rest, glide_c = 1, 2.2, 0.0, 0.8, 0
-    total = n_sw * on + (n_sw - 1) * gap + rest
-    loop = grade != "advisory"
-    track = blank(total)
+    n_sw, on, gap = {"major": (3, 0.8, 0.22), "warning": (2, 1.2, 0.35), "advisory": (1, 2.2, 0.0)}[grade]
+    track = blank(n_sw * on + (n_sw - 1) * gap + 0.4)
     for i in range(n_sw):
         n = s.n_of(on)
-        env = s.swell_env(n, rise=on * (0.55 if loop else 0.45), fall=on * 0.2)
-        t = np.arange(n) / SR
-        glide = s.cents(glide_c * np.clip(t / (on * 0.8), 0, 1))
-        x = ins.brass_section(chord, on, env, seed=100 + 20 * i, glide=glide)
+        env = s.swell_env(n, rise=on * 0.55, fall=on * 0.2)
+        x = ins.brass_section(chord, on, env, seed=100 + 20 * i)
         x = x / (np.max(np.abs(x)) + 1e-12) + 0.1 * ins.wash(on, env, seed=130 + i)
-        track = s.place(track, x, i * (on + gap))
-    if loop:
-        return s.reverb(cell(track, total), t60=1.3, send_db=-12, loop=True, size=1.4, predelay=0.02)
-    return s.trim_tail(s.reverb(track, t60=1.3, send_db=-12, loop=False, size=1.4, predelay=0.02))
+        at = i * (on + gap)
+        track = s.place(track, x, at)
+        if grade != "advisory":
+            track = s.place(track, 0.55 * accent(chord, seed=140 + i), at + on * 0.62)
+    return room(track, t60=0.6, send_db=-19, size=1.0)
 
 
-# 津波警報等のサイレン吹鳴パターン（吹鳴秒, 休止秒）。自治体の案内による（例: 浜松市「サイレンの吹鳴パターン」）
-OFFICIAL_RHYTHM = {"major": (3.0, 2.0), "warning": (5.0, 6.0), "advisory": (10.0, 2.0)}
-
-
-def tsunami_rhythm(grade: str) -> np.ndarray:
+def tsunami_pulse(grade: str) -> np.ndarray:
     """
-    Rhythm: 公的なサイレンの「吹鳴/休止」の長さだけを借り、音色は Sonae の金管和音（サイレンのグライドは使わない）。
-    屋外サイレンと同じリズムなので段階を知っている人には直感的だが、1 周期が最長 12 秒と長い。
+    Pulse Horn: 金管の和音を小さく持続させ（下敷き）、その上で短いアクセントを区切って吹く。
+    大津波: 3 連 × 3 回、津波警報: 2 連 × 3 回、注意報: 1 回 × 2 回（間隔も長い）。
+    A と同じ和音・水の層を使うので同じ「津波の音」と分かり、時間構造で A と区別できる。
     """
-    on, off = OFFICIAL_RHYTHM[grade]
-    n = s.n_of(on)
-    env = s.swell_env(n, rise=min(0.6, on * 0.2), fall=min(0.5, on * 0.15), floor=0.1, power=1.2)
-    x = ins.brass_section(TSUNAMI_CHORDS[grade], on, env, seed=140)
-    x = x / (np.max(np.abs(x)) + 1e-12) + 0.1 * ins.wash(on, env, seed=150)
-    track = np.concatenate([x, blank(off)])
-    if grade == "advisory":
-        return s.trim_tail(s.reverb(track, t60=1.3, send_db=-12, loop=False, size=1.4, predelay=0.02))
-    return s.reverb(track, t60=1.3, send_db=-12, loop=True, size=1.4, predelay=0.02)
+    chord = TSUNAMI_CHORDS[grade]
+    per, period, ioi = {"major": (3, 0.95, 0.15), "warning": (2, 1.15, 0.2), "advisory": (1, 1.3, 0.0)}[grade]
+    groups = 3 if grade != "advisory" else 2
+    dur = groups * period + 0.2
+    n = s.n_of(dur)
+    t = np.arange(n) / SR
+    bed_env = np.clip(t / 0.25, 0, 1) * np.clip((dur - 0.1 - t) / 0.35, 0, 1) * 0.28
+    bed = ins.brass_section(chord, dur, bed_env, seed=160)
+    track = bed / (np.max(np.abs(bed)) + 1e-12) * 0.28 + 0.06 * ins.wash(dur, bed_env / 0.28 * 0.6, seed=165)
+    for g in range(groups):
+        for j in range(per):
+            track = s.place(track, accent(chord, seed=170 + 5 * g + j, level=0.85 if j < per - 1 else 1.0),
+                            g * period + j * ioi)
+    return room(track, t60=0.5, send_db=-20, size=0.9)
 
 
-# ------------------------------------------------------------------ 地震情報・解除
+# ------------------------------------------------------------------ 地震情報 = notice、解除 = all-clear、訓練 = training
 
 
 def quake_info(level: int) -> np.ndarray:
     """
-    地震情報のチャイム。音数で最大震度の大きさを伝える（1 音: 震度1〜2、2 音: 3〜4、3 音: 5弱以上）。
-    マレット（木の打鍵と共鳴管）にエレピを薄く重ねて音色に時間変化を与え、テンポに合わせたエコーで
-    「置いて」いく。3 音のときはマレットを硬くし、FM ベルでオクターブ上を重ねる（ただし警報ではない）。
+    地震情報の合図。音数で最大震度の大きさを伝える（1 音: 震度1〜2、2 音: 3〜4、3 音: 5弱以上）。
+    マレット（木の打鍵と共鳴管）にエレピを薄く重ねる。3 音のときはマレットを硬くし、1 オクターブ上のマレットを重ねる。
+    ベルやチャイムの音色は使わない。
     """
     notes = [D6] if level == 1 else [A5, D6] if level == 2 else [A5, D6, E6]
     step = 0.17
-    track = blank(1.4 if level < 3 else 1.7)
+    track = blank(MIN_S)
     for i, f in enumerate(notes):
         x = ins.mallet(f, 1.3, hardness=0.45 if level < 3 else 0.75, seed=160 + i)
         x = x + 0.3 * ins.epiano(f, 1.3, vel=0.55, seed=165 + i)
         if level == 3:
-            x = x + 0.22 * ins.bell(f * 2, 1.3, index=1.6, seed=170 + i)
+            x = x + 0.2 * ins.mallet(f * 2, 1.3, hardness=0.6, tube=0.1, seed=172 + i)
         if i < len(notes) - 1:
             x = choke(x, step)
         track = s.place(track, x, i * step)
-    # 付点8分相当（音の間隔の 2 倍）のエコーを 2 回。最後の音が残響の中で遠ざかる
-    track = s.echo(track, step * 2, feedback=0.32, mix=0.22, lp_hz=3_000, repeats=2)
-    return s.trim_tail(s.reverb(track, t60=0.8, send_db=-13, loop=False, size=0.9))
+    track = s.echo(track, step * 2, feedback=0.25, mix=0.16, lp_hz=3_000, repeats=2)
+    return room(track, t60=0.5, send_db=-19, size=0.8)
 
 
 def resolve() -> np.ndarray:
     """
-    取消・解除: マレットでモチーフを下行（E6→D6）させ、エレピの長三和音（A5・C#6・E6）を
-    ゆっくりアルペジオで置いて「閉じる」。薄いパッドとベルの倍音で余韻を長く保つ。
+    取消・解除の通知: マレットでモチーフを下行（E6→D6）させ、エレピの長三和音（A5・C#6・E6）を
+    ゆっくりアルペジオで置いて閉じる。「安全宣言」ではなく、解除情報の確認を促す低緊急度の合図。
     """
-    track = blank(2.8)
+    track = blank(2.6)
     for i, f in enumerate([E6, D6]):
-        track = s.place(track, choke(ins.mallet(f, 1.0, hardness=0.35, seed=180 + i), 0.2 if i == 0 else 0.22) * 0.8, i * 0.2)
+        track = s.place(track, choke(ins.mallet(f, 1.0, hardness=0.35, seed=180 + i), 0.2 if i == 0 else 0.22) * 0.8, i * 0.24)
     for j, (f, a) in enumerate([(A5, 1.0), (CS6, 0.7), (E6, 0.75)]):
-        track = s.place(track, ins.epiano(f, 2.2, vel=0.6, seed=190 + j) * a, 0.42 + 0.03 * j)
-    track = s.place(track, 0.1 * ins.bell(A5 * 2, 2.0, index=1.2, seed=195), 0.48)
-    track = s.place(track, 0.12 * ins.pad([A5, CS6, E6], 2.2, attack=0.35, release=1.0, seed=196), 0.42)
-    return s.trim_tail(s.reverb(track, t60=1.6, send_db=-10, loop=False, size=1.3, predelay=0.015))
+        track = s.place(track, ins.epiano(f, 1.9, vel=0.55, seed=190 + j) * a, 0.5 + 0.06 * j)
+    track = s.place(track, 0.07 * ins.pad([A5, CS6, E6], 1.8, attack=0.35, release=0.7, seed=196), 0.5)
+    return room(track, t60=0.6, send_db=-18, size=0.9)
 
+
+def training() -> np.ndarray:
+    """
+    訓練・テスト通知の識別音: 同じ高さ（G5）の柔らかい 2 打を、ゆっくり（0.5 秒間隔）。下に 5 度の薄いパッド。
+    モチーフ（A5/D6/E6）を使わず、上行も下行もしないので、警報・情報・解除のどれとも違う。
+    """
+    track = blank(MIN_S)
+    for i in range(2):
+        x = ins.mallet(G5, 1.1, hardness=0.25, tube=0.45, seed=200 + i) * 0.8 + 0.25 * ins.epiano(G5, 1.1, vel=0.4, seed=205 + i)
+        track = s.place(track, choke(x, 0.42) if i == 0 else x, 0.5 * i)
+    track = s.place(track, 0.06 * ins.pad([G5, s.note_hz("D6")], 1.4, attack=0.3, release=0.5, seed=208), 0.0)
+    return room(track, t60=0.45, send_db=-20, size=0.7)
+
+
+# ------------------------------------------------------------------ 音声の台本（音声ファイルは未作成）
+#
+# 注意音と音声は重ねない。音（有限回）→ 音声 → 画面の詳細、の順。行動の文言は公的なガイドラインに合わせて
+# 管理者が最終確認する。訓練で使うときは冒頭と終わりに「これは訓練です」を入れる。
+
+VOICE = {
+    "eew": "緊急地震速報です。強い揺れに警戒してください。頭を守り、身の安全を確保してください。",
+    "eew_forecast": "緊急地震速報（予報）です。揺れに注意してください。",
+    "major": "大津波警報が発表されました。直ちに高台や津波避難ビルなど、高い安全な場所へ避難してください。解除されるまで戻らないでください。",
+    "warning": "津波警報が発表されました。高台や津波避難ビルなど、安全な場所へ避難してください。",
+    "advisory": "津波注意報が発表されました。海の中や海岸付近から離れてください。",
+    "quake": "地震情報です。画面で震度と震源を確認してください。",
+    "resolve": "情報が取り消し、または解除されました。自治体などの避難情報も確認してください。",
+    "training": "これは訓練です。実際の災害情報ではありません。…（訓練の内容）…以上で訓練を終わります。",
+}
 
 # ------------------------------------------------------------------ 候補の一覧
-
-# バイブレーション: Android の VibrationEffect.createWaveform(timings, repeat) に渡す値（ms）。
+#
+# バイブレーション: Android の VibrationEffect.createWaveform(timings, -1)（繰り返さない）に渡す値（ms）。
 # 音のリズムと同期させる（音が出せない状況でも同じリズムで区別できる）。
+
+def vib_seq(on_off: list[tuple[float, float]]) -> list[int]:
+    """(開始秒, 長さ秒) の並びから timings を作る。"""
+    out, t = [], 0.0
+    for at, d in on_off:
+        out += [round((at - t) * 1000), round(d * 1000)]
+        t = at + d
+    return out
+
+
 CANDIDATES: list[tuple[Candidate, callable]] = [
     (Candidate(
-        "eew_warning_a", "eew_warning", "A", "警報A「Pulse Burst」",
-        "シンセスタブが加速しながら強さを増して連打し、最後の音がフィルターを開きながら上ずる。「速さ」で緊急度を出す案。",
-        ["緊急度に最も効くのは反復速度（Hellier 1993）。IOI を 160→100 ms に詰め、ベロシティも 0.72→1.0 に上げる",
-         "打鍵ごとに開いて閉じるフィルターと、アタックだけに乗る非調和な金属成分（Edworthy 1991）",
-         "音高はモチーフ（A5/D6/E6）なので、予報・地震情報と同じアプリの音だと学習できる"],
-        -11.0, True, [0, 85, 75, 85, 55, 85, 35, 85, 15, 85, 15, 360, 270]), eew_warning_a),
+        "DEMO_eew-warning_A", "eew-warning", "A", "eew_warning", "critical", "地震 A「Pulse Burst」",
+        "シンセスタブが加速しながら強さを増して連打し、最後の音がフィルターを開きながら上ずる。1.25 秒のフレーズを 3 回。",
+        ["緊急度は反復速度で出す（Hellier 1993）。打鍵の間隔を 160→100 ms に詰め、強さも 0.72→1.0 に上げる",
+         "音量ではなく、テンポ・音色の硬さ・音域で警報と情報を区別する",
+         "モチーフ（A5/D6/E6）なので、予報・地震情報と同じアプリの音だと学習できる"],
+        -22.0, vib_seq([(k * 1.25 + a, d) for k in range(3) for a, d in
+                        [(0, .085), (.16, .085), (.30, .085), (.42, .085), (.52, .085), (.62, .36)]]),
+        VOICE["eew"]), eew_warning_a),
     (Candidate(
-        "eew_warning_b", "eew_warning", "B", "警報B「Tremor」",
-        "母音「ア」の響きを持つ声のような 2 音が、うなりと 70 Hz の変調で悲鳴に近いざらつきを出す。最も本能に訴える案。",
-        ["30〜150 Hz の振幅変調（ラフネス）は悲鳴とアラームに共通し、恐怖に関わる脳部位を強く賦活する（Arnal 2015）",
-         "短2度（A#5/B5）のうなり 56 Hz も同じ帯域に入る",
-         "母音のフォルマントで「機械のブザー」ではなく「声」に聞こえる。吹鳴ごとに 45 cent 下がる抑揚"],
-        -11.0, True, [0, 330, 90, 330, 90, 330, 430]), eew_warning_b),
+        "DEMO_eew-warning_B", "eew-warning", "B", "eew_warning", "critical", "地震 B「Pulse Gate」",
+        "リード風の短いパルスでモチーフを 3 連打し、短く休む。一定のテンポの「タタタ・タタタ」を 6 回。",
+        ["リズム重視の案。速さは一定にして、区切り（休符）で注意を引く",
+         "第 2 版の B（短2度の 2 音＋70 Hz の変調で悲鳴に寄せた音）は、恐怖を最大化する方向の調整で、"
+         "同時に鳴る不協和な 2 音が他国の警報の注意信号の構成に近いため取りやめた",
+         "奇数倍音が中心の中空な音色で、A（ノコギリ波の明るいスタブ）と聞き分けられる"],
+        -22.0, vib_seq([(g * 0.58 + i * 0.11, 0.085 if i < 2 else 0.12) for g in range(6) for i in range(3)]),
+        VOICE["eew"]), eew_warning_b),
     (Candidate(
-        "eew_warning_c", "eew_warning", "C", "警報C「Chirp Triplet」",
-        "560 Hz から駆け上がるスタブを「タ・タ・ターン」で。帯域を掃くので小さなスピーカーでも抜ける案。",
-        ["上昇グライドは日常の通知音にほとんど無く、他アプリの音と取り違えにくい",
+        "DEMO_eew-warning_C", "eew-warning", "C", "eew_warning", "critical", "地震 C「Chirp Triplet」",
+        "560 Hz から短く駆け上がるスタブを「タ・タ・ターン」で。1.3 秒のフレーズを 3 回。",
+        ["連続的な周波数変化の案。掃引は 0.16 秒と短く、サイレンの数秒かけた上下とは時間の桁が違う",
          "560→1700 Hz を掃くので、端末ごとのスピーカーの共振帯に必ずかかる",
-         "3 音目を長くし、頂点でトレモロとフィルターを開いて「次に何かが来る」予期を作る"],
-        -11.0, True, [0, 130, 60, 130, 60, 420, 500]), eew_warning_c),
+         "モチーフの音高を使わないので、ほかの音との一貫性は A・B より弱い"],
+        -22.0, vib_seq([(k * 1.3 + a, d) for k in range(3) for a, d in [(0, .13), (.19, .13), (.38, .42)]]),
+        VOICE["eew"]), eew_warning_c),
     (Candidate(
-        "eew_forecast_a", "eew_forecast", "A", "予報A（Pulse 系）",
-        "エレピでモチーフ A5→D6→E6 を 2 回。警報Aと同じ音高の骨格を、柔らかい楽器で。",
-        ["FM エレピの打鍵は柔らかいが輪郭がある。空虚5度のパッドを薄く敷いて響きを支える",
-         "ループしない（1 回だけ鳴らす）"],
-        -15.0, False, [0, 160, 60, 160, 60, 380, 270, 160, 60, 160, 60, 380]), eew_forecast_a),
+        "DEMO_eew-forecast_A", "eew-forecast", "A", "eew_forecast", "warning", "予報 A",
+        "エレピに柔らかいスタブを重ね、モチーフを「タ・タ・ターン」で 1 回だけ。",
+        ["警報 A と同じ音高の骨格を、柔らかい音色・遅いテンポ・1 回だけで", "ベルやチャイムの音色、上行アルペジオの 2 回反復は使わない"],
+        -25.0, vib_seq([(0, .16), (.2, .16), (.4, .4)]), VOICE["eew_forecast"]), eew_forecast_a),
     (Candidate(
-        "eew_forecast_b", "eew_forecast", "B", "予報B（Tremor 系）",
-        "母音「オ」の響きの完全5度を 2 回ふくらませる。警報Bの「ざらつき」を抜いた形。",
+        "DEMO_eew-forecast_B", "eew-forecast", "B", "eew_forecast", "warning", "予報 B",
+        "母音「オ」の響きの完全5度を 2 回ふくらませる。",
         ["変調なし・完全5度でラフネスを最小にする", "立ち上がり 90 ms"],
-        -15.0, False, [0, 750, 350, 750]), eew_forecast_b),
+        -25.0, vib_seq([(0, .75), (1.05, .75)]), VOICE["eew_forecast"]), eew_forecast_b),
     (Candidate(
-        "eew_forecast_c", "eew_forecast", "C", "予報C（Chirp 系）",
+        "DEMO_eew-forecast_C", "eew-forecast", "C", "eew_forecast", "warning", "予報 C",
         "柔らかいフィルターのかかった A5→E6 のスライドを 2 回。到達点でエレピが鳴る。",
-        ["グライド幅を 5 度に抑え、時間も 2 倍にして切迫感を下げる"],
-        -15.0, False, [0, 600, 400, 600]), eew_forecast_c),
+        ["グライド幅を 5 度に抑え、時間も警報 C の約 2 倍にして切迫感を下げる"],
+        -25.0, vib_seq([(0, .6), (1.0, .6)]), VOICE["eew_forecast"]), eew_forecast_c),
     (Candidate(
-        "tsunami_swell_major", "tsunami", "A", "津波A「Swell Horn」大津波警報",
-        "金管の減三和音が上ずりながら 3 回、速く寄せる。寄せるたびに水の層が重なる。",
-        ["寄せる波を連想させる、倍音が開いていくクレッシェンドと水音",
-         "段階はうねりの回数・速さ・和音で区別（大津波＝3回・減三和音・上行）"],
-        -12.0, True, [0, 800, 220, 800, 220, 800, 900], grade="major"), lambda: tsunami_swell("major")),
+        "DEMO_major-tsunami_A", "major-tsunami", "A", "tsunami", "critical", "津波 A「Swell Horn」大津波警報",
+        "金管の減三和音が 0.8 秒ずつ 3 回、速くふくらみ、頂点で短いアクセントを吹いて切る。",
+        ["持続音（うねり）と短いアクセントの組み合わせ。地震系の短い区切りの音と聞き分けられる",
+         "段階はうねりの回数・速さ・和音で区別（大津波＝3 回・減三和音）。音量だけには頼らない",
+         "第 2 版の上行グライドは、サイレンの音程の上げ下げと紛らわしいので取りやめた"],
+        -22.0, vib_seq([(i * 1.02, .8) for i in range(3)]), VOICE["major"], grade="major"),
+     lambda: tsunami_swell("major")),
     (Candidate(
-        "tsunami_swell_warning", "tsunami", "A", "津波A「Swell Horn」津波警報",
-        "金管の短三和音が 2 回、ゆっくり寄せる。",
-        ["2 回・短三和音"], -13.0, True, [0, 1200, 350, 1200, 1200], grade="warning"), lambda: tsunami_swell("warning")),
+        "DEMO_tsunami-warning_A", "tsunami-warning", "A", "tsunami", "critical", "津波 A「Swell Horn」津波警報",
+        "金管の短三和音が 1.2 秒ずつ 2 回、ゆっくりふくらむ。", ["2 回・短三和音"],
+        -23.0, vib_seq([(0, 1.2), (1.55, 1.2)]), VOICE["warning"], grade="warning"), lambda: tsunami_swell("warning")),
     (Candidate(
-        "tsunami_swell_advisory", "tsunami", "A", "津波A「Swell Horn」津波注意報",
-        "空虚5度が 1 回、長く寄せる。ループしない。",
-        ["1 回・空虚5度（中立）・ループなし"], -15.0, False, [0, 2200], grade="advisory"), lambda: tsunami_swell("advisory")),
+        "DEMO_tsunami-advisory_A", "tsunami-advisory", "A", "tsunami", "warning", "津波 A「Swell Horn」津波注意報",
+        "空虚5度が 2.2 秒、1 回だけふくらむ。アクセントなし。", ["1 回・空虚5度（中立）・アクセントなし"],
+        -25.0, vib_seq([(0, 2.2)]), VOICE["advisory"], grade="advisory"), lambda: tsunami_swell("advisory")),
     (Candidate(
-        "tsunami_rhythm_major", "tsunami", "B", "津波B「Rhythm」大津波警報",
-        "公的サイレンの吹鳴パターン（3 秒吹鳴・2 秒休止）を Sonae の金管和音で。",
-        ["屋外サイレンと同じリズムなので、段階を知っている人には直感的",
-         "サイレン特有のうなり上げ（グライド）は使わず、音色は別物にする"],
-        -12.0, True, [0, 3000, 2000], grade="major"), lambda: tsunami_rhythm("major")),
+        "DEMO_major-tsunami_B", "major-tsunami", "B", "tsunami", "critical", "津波 B「Pulse Horn」大津波警報",
+        "小さく持続する金管の和音の上で、短いアクセントを 3 連 × 3 回。",
+        ["第 2 版の B（自治体サイレンの吹鳴・休止の長さを借りた案）は、公的信号のリズムの模倣にあたるため取りやめ、"
+         "独自の時間構造に置き換えた",
+         "A と同じ和音・水の層を使い、同じ「津波の音」と分かるようにする"],
+        -22.0, vib_seq([(g * 0.95 + j * 0.15, .1) for g in range(3) for j in range(3)]), VOICE["major"], grade="major"),
+     lambda: tsunami_pulse("major")),
     (Candidate(
-        "tsunami_rhythm_warning", "tsunami", "B", "津波B「Rhythm」津波警報",
-        "5 秒吹鳴・6 秒休止。", ["1 周期 11 秒。休止中に通知を見落とす可能性がある"],
-        -13.0, True, [0, 5000, 6000], grade="warning"), lambda: tsunami_rhythm("warning")),
+        "DEMO_tsunami-warning_B", "tsunami-warning", "B", "tsunami", "critical", "津波 B「Pulse Horn」津波警報",
+        "持続する短三和音の上で、アクセントを 2 連 × 3 回。", ["2 連・短三和音"],
+        -23.0, vib_seq([(g * 1.15 + j * 0.2, .1) for g in range(3) for j in range(2)]), VOICE["warning"], grade="warning"),
+     lambda: tsunami_pulse("warning")),
     (Candidate(
-        "tsunami_rhythm_advisory", "tsunami", "B", "津波B「Rhythm」津波注意報",
-        "10 秒吹鳴・2 秒休止。", ["10 秒の持続音はスマートフォンの通知音としては長い"],
-        -15.0, False, [0, 10000], grade="advisory"), lambda: tsunami_rhythm("advisory")),
+        "DEMO_tsunami-advisory_B", "tsunami-advisory", "B", "tsunami", "warning", "津波 B「Pulse Horn」津波注意報",
+        "持続する空虚5度の上で、アクセントを 1 回 × 2 回。", ["1 回ずつ・空虚5度"],
+        -25.0, vib_seq([(0, .1), (1.3, .1)]), VOICE["advisory"], grade="advisory"), lambda: tsunami_pulse("advisory")),
     (Candidate(
-        "quake_info_1", "quake_info", "-", "地震情報（震度1〜2）",
-        "1 音のマリンバ。", ["音数で最大震度の大きさを伝える。画面を見なくても重大さが分かる"],
-        -18.0, False, [0, 60]), lambda: quake_info(1)),
+        "DEMO_quake-info-1_A", "quake-info-1", "A", "quake_info", "notice", "地震情報（震度1〜2）",
+        "1 音のマリンバ。", ["音数で最大震度の大きさを伝える。画面を見なくても重大さの見当がつく"],
+        -27.0, [0, 60], VOICE["quake"]), lambda: quake_info(1)),
     (Candidate(
-        "quake_info_2", "quake_info", "-", "地震情報（震度3〜4）",
-        "2 音（A5→D6）。", ["モチーフの冒頭 2 音"], -18.0, False, [0, 60, 110, 60]), lambda: quake_info(2)),
+        "DEMO_quake-info-2_A", "quake-info-2", "A", "quake_info", "notice", "地震情報（震度3〜4）",
+        "2 音（A5→D6）。", ["モチーフの冒頭 2 音"], -27.0, [0, 60, 110, 60], VOICE["quake"]), lambda: quake_info(2)),
     (Candidate(
-        "quake_info_3", "quake_info", "-", "地震情報（震度5弱以上）",
-        "3 音のモチーフ全体。マレットを硬くし、ベルでオクターブ上を重ねる。",
-        ["音色を硬くし、オクターブを重ねて存在感を上げる（ただし警報ではない）"],
-        -16.0, False, [0, 70, 100, 70, 100, 140]), lambda: quake_info(3)),
+        "DEMO_quake-info-3_A", "quake-info-3", "A", "quake_info", "notice", "地震情報（震度5弱以上）",
+        "3 音のモチーフ全体。マレットを硬くし、オクターブ上を重ねる。",
+        ["音色を硬くして存在感を上げる（ただし警報ではないので、速い反復はしない）", "第 2 版の FM ベルはチャイムと紛らわしいので外した"],
+        -26.0, [0, 70, 100, 70, 100, 140], VOICE["quake"]), lambda: quake_info(3)),
     (Candidate(
-        "resolve", "resolve", "-", "取消・解除",
-        "モチーフを下行させ、エレピの長三和音をアルペジオで置いて閉じる。",
-        ["上行（警報・情報）に対して下行で「終わった」ことを示す", "長三和音の協和と長い余韻で緊張を解く"],
-        -18.0, False, [0, 60, 140, 60, 220, 300]), resolve),
+        "DEMO_all-clear_A", "all-clear", "A", "resolve", "all-clear", "取消・解除",
+        "モチーフを下行させ、エレピの長三和音をゆっくりアルペジオで置いて閉じる。",
+        ["上行（警報・情報）に対して下行で「情報が終わった」ことを示す。安全宣言ではない",
+         "第 2 版より残響を短くし（1.6→0.6 秒）、ベルを外した"],
+        -28.0, [0, 60, 180, 60, 260, 300], VOICE["resolve"]), resolve),
+    (Candidate(
+        "DEMO_training_A", "training", "A", "training", "training", "訓練・テスト通知",
+        "同じ高さの柔らかい 2 打をゆっくり。モチーフを使わない穏やかな識別音。",
+        ["訓練・テスト通知が本物の警報・情報と取り違えられないよう、音高・リズム・音色をすべて変える",
+         "必ず「これは訓練です」の音声・表示と組み合わせる"],
+        -28.0, [0, 60, 440, 60], VOICE["training"]), training),
 ]
 
 
-# ------------------------------------------------------------------ 書き出し
+# ------------------------------------------------------------------ マスタリングと検証
+
+# 試作の既定: 圧縮・歪みは控えめ、真のピーク −12.3 dBTP 以下（16 bit 化後のサンプルピーク −12 dBFS 以下を保証する余裕）
+MASTER = dict(comp=(-20.0, 1.6), drive_db=1.0, presence_db=1.0, ceiling_db=-12.3, max_gr_db=3.0)
+
+NOT_TESTED = [
+    "実機での音圧（dB SPL）", "人による認知・識別・誤認の試験", "公式音・既存の通知音との混同試験",
+    "対象端末（スマートフォン・PC・館内スピーカー等）での再生", "規格への適合", "音声の明瞭度（音声ファイルは未作成）",
+    "高齢者・聴覚特性の異なる人による聴取",
+]
+
+
+def pad_edges(x: np.ndarray) -> np.ndarray:
+    """先頭 10 ms・末尾 50 ms を無音にし、最短 2 秒にそろえる。"""
+    y = np.concatenate([np.zeros(s.n_of(0.01)), x, np.zeros(s.n_of(0.05))])
+    if len(y) < s.n_of(MIN_S):
+        y = np.concatenate([y, np.zeros(s.n_of(MIN_S) - len(y))])
+    return y
+
+
+def digital_checks(path: Path) -> dict:
+    """書き出した WAV を読み直し、形式・長さ・ピーク・クリップ・先頭末尾・DC オフセットを確かめる。"""
+    sr, raw = wavfile.read(path)
+    channels = 1 if raw.ndim == 1 else raw.shape[1]
+    bits = raw.dtype.itemsize * 8
+    x = raw.astype(np.float64) / 32768
+    peak = np.max(np.abs(x))
+    rms = np.sqrt(np.mean(x**2))
+    dc = float(np.mean(x))
+    clipped = int(np.sum((raw <= -32768) | (raw >= 32767)))
+    dur = len(raw) / sr
+    db = lambda v: round(20 * np.log10(max(v, 1e-12)), 2)
+    checks = {
+        "format_48k_16bit_mono": (sr, bits, channels) == (SR, 16, 1),
+        "duration_2_to_6_seconds": MIN_S <= dur <= MAX_S,
+        "no_clipping": clipped == 0,
+        "peak_at_or_below_-12dBFS": db(peak) <= PEAK_DBFS + 0.01,
+        "silent_edges": int(raw[0]) == 0 and int(raw[-1]) == 0,
+        "small_dc_offset": abs(dc) < 0.001,
+    }
+    checks = {k: bool(v) for k, v in checks.items()}
+    return {
+        "sample_rate_hz": int(sr), "bits": bits, "channels": channels, "duration_s": round(dur, 3),
+        "peak_dbfs": float(db(peak)), "true_peak_dbtp": float(db(np.max(np.abs(analyze.oversampled(x))))),
+        "rms_dbfs": float(db(rms)), "clipped_samples": clipped, "dc_offset": round(dc, 8),
+    }, checks
+
+
+def check_encoded(path: Path) -> float:
+    """圧縮版を再デコードし、ピーク（dBFS）を返す。クリップしていれば止める。"""
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-"], check=True,
+                         capture_output=True).stdout
+    y = np.frombuffer(out, dtype=np.float32)
+    peak = float(np.max(np.abs(y)))
+    if peak >= 0.99:
+        raise RuntimeError(f"再エンコード後にクリップ: {path}")
+    return round(20 * np.log10(peak), 2)
 
 
 def run(cmd):
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def export(cand: Candidate, out: Path, want_wav: bool, want_mp3: bool):
-    with tempfile.TemporaryDirectory() as tmp:
-        raw = Path(tmp) / "raw.wav"
-        wavfile.write(raw, SR, cand.audio.astype(np.float32))
-        # bitexact: エンコーダー名・ランダムなストリーム番号を埋め込まず、同じ入力から同じファイルを作る
-        meta = ["-fflags", "+bitexact", "-flags:a", "+bitexact",
-                "-metadata", f"title=Sonae {cand.title}", "-metadata", "artist=Sonae contributors",
-                "-metadata", "copyright=Apache-2.0"]
-        run(["ffmpeg", "-y", "-i", raw, "-c:a", "libvorbis", "-q:a", "6", *meta, out / f"{cand.id}.ogg"])
-        if want_mp3:
-            run(["ffmpeg", "-y", "-i", raw, "-c:a", "libmp3lame", "-q:a", "2", *meta, out / f"{cand.id}.mp3"])
-        if want_wav:
-            run(["ffmpeg", "-y", "-i", raw, "-c:a", "pcm_s24le", *meta, out / f"{cand.id}.wav"])
-
-
-# カテゴリごとのマスタリング設定（バスコンプのしきい値・比、サチュレーション、リミッターの上限）
-MASTER = {
-    "eew_warning": dict(comp=(-14.0, 3.0), drive_db=4.0, max_gr_db=6.0),
-    "eew_forecast": dict(comp=(-18.0, 2.0), drive_db=2.0, max_gr_db=6.0),
-    # 津波の「うねり」はクレッシェンドそのものが意味を持つので、リミッターで頂点を潰さない
-    "tsunami": dict(comp=(-16.0, 2.0), drive_db=3.0, max_gr_db=3.0),
-    "quake_info": dict(comp=(-20.0, 1.8), drive_db=1.5, max_gr_db=6.0),
-    "resolve": dict(comp=(-20.0, 1.8), drive_db=1.5, max_gr_db=6.0),
-}
+def export(cand: Candidate, out: Path, want_mp3: bool, want_ogg: bool) -> dict:
+    wav = out / f"{cand.id}.wav"
+    pcm = np.clip(np.round(cand.audio * 32768), -32768, 32767).astype(np.int16)
+    wavfile.write(wav, SR, pcm)
+    measured, checks = digital_checks(wav)
+    acoustic = analyze.analyze(analyze.load(wav))
+    info = {
+        "notice": NOTICE,
+        "id": cand.id, "kind": cand.kind, "variant": cand.variant, "urgency_label": cand.urgency,
+        "urgency_note": "内部の設計ラベル。気象庁の警報区分や日本の警戒レベルとの対応表ではない",
+        "title": cand.title,
+        "generator": {"script": "tools/alert-sounds/generate.py", "seeded": True, "target_lufs": cand.target_lufs,
+                      "master": MASTER},
+        **measured,
+        "lufs": acoustic["lufs"],
+        "acoustic": {k: v for k, v in acoustic.items() if k not in ("duration_s", "lufs", "true_peak_dbtp")},
+        "checks": checks,
+        "digital_checks_passed": all(checks.values()),
+        "not_tested": NOT_TESTED,
+        "vibration_ms": cand.vibration_ms,
+        "voice_script": cand.voice_script,
+        "voice_announcement_included": False,
+        "approved_for_public_use": False,
+        "approved_for_operation": False,
+    }
+    if not info["digital_checks_passed"]:
+        raise RuntimeError(f"デジタル検証に失敗: {wav} {checks}")
+    meta = ["-fflags", "+bitexact", "-flags:a", "+bitexact", "-metadata", f"title=DEMO Sonae {cand.title}（試作音）",
+            "-metadata", "comment=" + NOTICE, "-metadata", "artist=Sonae contributors", "-metadata", "copyright=Apache-2.0"]
+    if want_mp3:
+        run(["ffmpeg", "-y", "-i", wav, "-c:a", "libmp3lame", "-q:a", "2", *meta, out / f"{cand.id}.mp3"])
+        check_encoded(out / f"{cand.id}.mp3")
+    if want_ogg:
+        run(["ffmpeg", "-y", "-i", wav, "-c:a", "libvorbis", "-q:a", "6", *meta, out / f"{cand.id}.ogg"])
+        check_encoded(out / f"{cand.id}.ogg")
+    (out / f"{cand.id}.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n")
+    return info
 
 
 def build() -> list[Candidate]:
     result = []
     for cand, fn in CANDIDATES:
-        raw = fn()
-        cand.audio, info = s.master(raw, cand.target_lufs, loop=cand.loop, **MASTER[cand.category])
-        cand.stats = info | {"duration_s": round(len(cand.audio) / SR, 3)}
+        y, info = s.master(fn(), cand.target_lufs, loop=False, **MASTER)
+        cand.audio = pad_edges(y)
+        cand.stats = info
         result.append(cand)
     return result
 
@@ -439,18 +588,20 @@ def build() -> list[Candidate]:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default=str(Path(__file__).resolve().parents[2] / "docs/alert-sounds/candidates"))
-    ap.add_argument("--wav", action="store_true", help="24bit WAV マスターも書き出す")
     ap.add_argument("--mp3", action="store_true", help="試聴ページ用の MP3 も書き出す")
+    ap.add_argument("--ogg", action="store_true", help="組み込み検討用の Ogg Vorbis も書き出す")
     args = ap.parse_args()
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg が必要です")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    cands = build()
-    for c in cands:
-        export(c, out, args.wav, args.mp3)
-        print(f"{c.id:26s} {c.stats['duration_s']:6.2f}s  {c.stats['lufs']:6.1f} LUFS  {c.stats['true_peak_dbtp']:5.1f} dBTP")
-    manifest = [{k: v for k, v in asdict(c).items() if k != "audio"} for c in cands]
+    print("試作音です（実際の災害情報ではありません）。試聴は小さな音量から。")
+    manifest = []
+    for c in build():
+        info = export(c, out, args.mp3, args.ogg)
+        print(f"{c.id:26s} {info['duration_s']:5.2f}s  {info['lufs']:6.1f} LUFS  peak {info['peak_dbfs']:6.2f} dBFS  "
+              f"TP {info['true_peak_dbtp']:6.2f} dBTP  checks {'OK' if info['digital_checks_passed'] else 'NG'}")
+        manifest.append({k: v for k, v in asdict(c).items() if k not in ("audio", "stats")})
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
 
