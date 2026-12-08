@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sonae 警報音の試聴</title>
-<meta name="claude:search" content="防災アプリの警報音候補を聴き比べる試聴ボード。緊急地震速報・津波・地震情報・解除の合成音を再生し、スマートフォンのスピーカー模擬や交通騒音を重ねて確認できる。波形とバイブレーションのリズム、ラウドネスやラフネスなどの測定値をカードごとに表示する。">
+<meta name="claude:search" content="防災アプリの警報音候補（第 2 版）を聴き比べる試聴ボード。緊急地震速報・津波・地震情報・解除の合成音を再生し、スマートフォンのスピーカー模擬や交通騒音を重ねて確認できる。波形とバイブレーションのリズム、ラウドネスやラフネスなどの測定値をカードごとに表示する。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -78,7 +78,7 @@ footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
 <body>
 <div class="band"><div class="wrap">
   <h1>Sonae 警報音の試聴</h1>
-  <p class="lead">緊急地震速報・津波・地震情報・解除の候補 16 音。カードを選んで再生し、「スマホのスピーカー」「交通騒音」を重ねて聞き比べてください。すべてコードから合成した音で、実機での評価はまだです。</p>
+  <p class="lead">緊急地震速報・津波・地震情報・解除の候補 16 音。カードを選んで再生し、「スマホのスピーカー」「交通騒音」を重ねて聞き比べてください。すべてコードで合成し、レイヤー・フィルターの動き・残響・バス処理まで作り込んだ第 2 版です。実機での評価はまだです。</p>
 
   <div class="mon" id="mon">
     <div class="mon-top"><h2 id="m-title">読み込み中…</h2><span class="cat" id="m-cat"></span></div>
@@ -270,7 +270,7 @@ function select(id) {
   document.getElementById('m-title').textContent = d.title;
   const tag = document.getElementById('m-cat'); tag.textContent = cat.name + (REC[id] ? '・' + REC[id] : ''); tag.style.background = css(cat.c);
   document.getElementById('m-sum').textContent = d.summary;
-  const st = [['長さ', fmt(m.duration_s, 2) + ' 秒'], ['ラウドネス', fmt(m.lufs) + ' LUFS'], ['ラフネス', fmt(m.roughness_pct) + '%'], ['騒音下 SNR', fmt(m.glimpse_snr_db) + ' dB'], ['発音', fmt(m.onsets_per_s, 1) + ' 回/秒'], ['重心', Math.round(m.centroid_hz) + ' Hz']];
+  const st = [['長さ', fmt(m.duration_s, 2) + ' 秒'], ['ラウドネス', fmt(m.lufs) + ' LUFS'], ['ラフネス', fmt(m.roughness_pct) + '%'], ['騒音下 SNR', fmt(m.glimpse_snr_db) + ' dB'], ['音色の動き', fmt(m.flux_pct) + '%'], ['重心', Math.round(m.centroid_hz) + ' Hz']];
   document.getElementById('m-stats').innerHTML = st.map(([k, v]) => `<div><b>${esc(v)}</b>${esc(k)}</div>`).join('');
   document.getElementById('m-why').innerHTML = d.rationale.map(r => `<li>${esc(r)}</li>`).join('');
   try { localStorage.setItem('sonae-sel', id); } catch (e) {}

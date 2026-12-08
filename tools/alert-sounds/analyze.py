@@ -13,8 +13,10 @@
   1/3 オクターブ帯（400〜6300 Hz）ごとの信号対雑音比を求める（Cooke 2006 の「グリンプス」の考え方）。
   音が鳴っている各瞬間で最も抜ける帯域の SNR の中央値と、同時に 10 dB 以上抜けている帯域数の中央値
   （多いほど一部の帯域が騒音や難聴でマスクされても残る）
-- 立ち上がり時間: 音の区間ごとに包絡が −20 dB から −3 dB に達するまでの時間の中央値
-- 発音密度: 1 秒あたりのオンセット数
+- 音色の動き（スペクトルフラックス）: 鳴っている間にスペクトルがフレームごと（10.7 ms）にどれだけ変わるか（%）。
+  サイン波を足しただけの静的な音はほぼ 0、フィルターの開閉・ピッチの揺れ・FM の変化があると大きくなる
+- 響きの密度（スペクトル平坦度）: 500〜5000 Hz のスペクトルがどれだけ詰まっているか（%）。
+  孤立した倍音だけの音は低く、ユニゾン・息・残響などのレイヤーがあると高くなる
 """
 
 from __future__ import annotations
@@ -87,7 +89,8 @@ def roughness_index(x):
     env, esr = envelope(x)
     slow = signal.sosfiltfilt(signal.butter(2, 20, "lowpass", fs=esr, output="sos"), env)
     fast = signal.sosfiltfilt(signal.butter(4, [30, 150], "bandpass", fs=esr, output="sos"), env)
-    active = slow > slow.max() * 0.1
+    # 音の本体（ピークから −12 dB 以内）だけを見る。リバーブの尾は雑音に近く、包絡がランダムに揺れるため除外する
+    active = slow > slow.max() * 0.25
     # オンセット直後 30 ms は立ち上がりの過渡成分なので除外する
     starts = np.flatnonzero(active[1:] & ~active[:-1]) + 1
     for st in starts:
@@ -128,21 +131,17 @@ def masking(x):
     return int(np.median((snr >= 10).sum(0))), round(float(np.median(snr.max(0))), 1)
 
 
-def onsets_and_attack(x):
-    env, esr = envelope(x, 120)
-    env_db = 20 * np.log10(env / env.max() + 1e-9)
-    on = env_db > -20
-    starts = np.flatnonzero(on[1:] & ~on[:-1]) + 1
-    if on[0]:
-        starts = np.r_[0, starts]
-    attacks = []
-    for st in starts:
-        seg = env_db[st:st + int(0.5 * esr)]
-        local_max = seg.max()
-        hit = np.flatnonzero(seg >= local_max - 3)
-        if len(hit):
-            attacks.append(hit[0] / esr * 1000)
-    return len(starts), (float(np.median(attacks)) if attacks else 0.0)
+def texture(x):
+    f, t, Z = signal.stft(x, SR, nperseg=1024, noverlap=512)
+    mag = np.abs(Z)
+    energy = (mag**2).sum(0)
+    active = energy > energy.max() * 0.01
+    diff = np.sqrt(((mag[:, 1:] - mag[:, :-1]) ** 2).sum(0)) / np.sqrt(energy[1:] + 1e-12)
+    flux = float(np.median(diff[active[1:] & active[:-1]])) * 100
+    band = (f >= 500) & (f < 5_000)
+    p = mag[band][:, active] ** 2 + 1e-12
+    flat = np.exp(np.mean(np.log(p), axis=0)) / np.mean(p, axis=0)
+    return round(flux, 1), round(float(np.median(flat)) * 100, 2)
 
 
 def analyze(x):
@@ -152,9 +151,9 @@ def analyze(x):
     active = x[np.abs(x) > 1e-4]
     rms = np.sqrt(np.mean(active**2)) if len(active) else 1e-9
     ph = phone_speaker(x)
-    n_on, attack_ms = onsets_and_attack(x)
     dur = len(x) / SR
     robust_bands, best_snr = masking(x)
+    flux, flat = texture(x)
     return {
         "duration_s": round(dur, 2),
         "lufs": round(lufs, 1),
@@ -167,8 +166,8 @@ def analyze(x):
         "roughness_pct": round(100 * roughness_index(x), 1),
         "glimpse_bands": robust_bands,
         "glimpse_snr_db": best_snr,
-        "onsets_per_s": round(n_on / dur, 2),
-        "attack_ms": round(attack_ms, 1),
+        "flux_pct": flux,
+        "density_pct": flat,
     }
 
 

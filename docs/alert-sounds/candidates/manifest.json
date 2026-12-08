@@ -4,10 +4,10 @@
     "category": "eew_warning",
     "family": "A",
     "title": "警報A「Pulse Burst」",
-    "summary": "非調和なパルスが加速しながら連打し、上ずって終わる。最も「速さ」で緊急度を出す案。",
+    "summary": "シンセスタブが加速しながら強さを増して連打し、最後の音がフィルターを開きながら上ずる。「速さ」で緊急度を出す案。",
     "rationale": [
-      "緊急度に最も効くのは反復速度（Hellier 1993）。IOI を 160→100 ms に詰めて加速感を作る",
-      "倍音を ±4.5% ずらした非調和音（Edworthy 1991）",
+      "緊急度に最も効くのは反復速度（Hellier 1993）。IOI を 160→100 ms に詰め、ベロシティも 0.72→1.0 に上げる",
+      "打鍵ごとに開いて閉じるフィルターと、アタックだけに乗る非調和な金属成分（Edworthy 1991）",
       "音高はモチーフ（A5/D6/E6）なので、予報・地震情報と同じアプリの音だと学習できる"
     ],
     "target_lufs": -11.0,
@@ -30,7 +30,7 @@
     "grade": "",
     "stats": {
       "lufs": -11.0,
-      "true_peak_dbtp": -1.93,
+      "true_peak_dbtp": -2.34,
       "target_lufs": -11.0,
       "duration_s": 1.25
     }
@@ -40,26 +40,26 @@
     "category": "eew_warning",
     "family": "B",
     "title": "警報B「Tremor」",
-    "summary": "ぶつかる2音のうなりと 70 Hz の変調で、悲鳴に近い「ざらつき」を出す。最も本能に訴える案。",
+    "summary": "母音「ア」の響きを持つ声のような 2 音が、うなりと 70 Hz の変調で悲鳴に近いざらつきを出す。最も本能に訴える案。",
     "rationale": [
       "30〜150 Hz の振幅変調（ラフネス）は悲鳴とアラームに共通し、恐怖に関わる脳部位を強く賦活する（Arnal 2015）",
       "短2度（A#5/B5）のうなり 56 Hz も同じ帯域に入る",
-      "吹鳴ごとに 45 cent 下がる音程で、機械的な一定音より切迫感を出す"
+      "母音のフォルマントで「機械のブザー」ではなく「声」に聞こえる。吹鳴ごとに 45 cent 下がる抑揚"
     ],
     "target_lufs": -11.0,
     "loop": true,
     "vibration_ms": [
       0,
-      320,
-      100,
-      320,
-      100,
-      320,
-      440
+      330,
+      90,
+      330,
+      90,
+      330,
+      430
     ],
     "grade": "",
     "stats": {
-      "lufs": -11.58,
+      "lufs": -11.0,
       "true_peak_dbtp": -1.0,
       "target_lufs": -11.0,
       "duration_s": 1.6
@@ -70,11 +70,11 @@
     "category": "eew_warning",
     "family": "C",
     "title": "警報C「Chirp Triplet」",
-    "summary": "560 Hz から駆け上がるチャープを「タ・タ・ターン」で。帯域を掃くので小さなスピーカーでも抜ける案。",
+    "summary": "560 Hz から駆け上がるスタブを「タ・タ・ターン」で。帯域を掃くので小さなスピーカーでも抜ける案。",
     "rationale": [
       "上昇グライドは日常の通知音にほとんど無く、他アプリの音と取り違えにくい",
       "560→1700 Hz を掃くので、端末ごとのスピーカーの共振帯に必ずかかる",
-      "3音目を長くするリズムで「次に何かが来る」予期を作る"
+      "3 音目を長くし、頂点でトレモロとフィルターを開いて「次に何かが来る」予期を作る"
     ],
     "target_lufs": -11.0,
     "loop": true,
@@ -90,7 +90,7 @@
     "grade": "",
     "stats": {
       "lufs": -11.0,
-      "true_peak_dbtp": -3.52,
+      "true_peak_dbtp": -1.16,
       "target_lufs": -11.0,
       "duration_s": 1.3
     }
@@ -100,9 +100,9 @@
     "category": "eew_forecast",
     "family": "A",
     "title": "予報A（Pulse 系）",
-    "summary": "モチーフ A5→D6→E6 を協和的・ゆっくり 2 回。警報Aと同じ音高の骨格。",
+    "summary": "エレピでモチーフ A5→D6→E6 を 2 回。警報Aと同じ音高の骨格を、柔らかい楽器で。",
     "rationale": [
-      "立ち上がり 40 ms・純粋な倍音・ゆっくりした IOI で緊急度を意図的に下げる",
+      "FM エレピの打鍵は柔らかいが輪郭がある。空虚5度のパッドを薄く敷いて響きを支える",
       "ループしない（1 回だけ鳴らす）"
     ],
     "target_lufs": -15.0,
@@ -124,9 +124,9 @@
     "grade": "",
     "stats": {
       "lufs": -15.0,
-      "true_peak_dbtp": -7.04,
+      "true_peak_dbtp": -4.68,
       "target_lufs": -15.0,
-      "duration_s": 2.3
+      "duration_s": 3.169
     }
   },
   {
@@ -134,25 +134,25 @@
     "category": "eew_forecast",
     "family": "B",
     "title": "予報B（Tremor 系）",
-    "summary": "うなりのない完全5度を 2 回ふくらませる。警報Bの「ざらつき」を抜いた形。",
+    "summary": "母音「オ」の響きの完全5度を 2 回ふくらませる。警報Bの「ざらつき」を抜いた形。",
     "rationale": [
       "変調なし・完全5度でラフネスを最小にする",
-      "立ち上がり 80 ms"
+      "立ち上がり 90 ms"
     ],
     "target_lufs": -15.0,
     "loop": false,
     "vibration_ms": [
       0,
-      700,
-      400,
-      700
+      750,
+      350,
+      750
     ],
     "grade": "",
     "stats": {
       "lufs": -15.0,
-      "true_peak_dbtp": -4.12,
+      "true_peak_dbtp": -5.39,
       "target_lufs": -15.0,
-      "duration_s": 2.3
+      "duration_s": 2.672
     }
   },
   {
@@ -160,7 +160,7 @@
     "category": "eew_forecast",
     "family": "C",
     "title": "予報C（Chirp 系）",
-    "summary": "A5→E6 の緩いスライドを 2 回。警報Cの上昇を穏やかにした形。",
+    "summary": "柔らかいフィルターのかかった A5→E6 のスライドを 2 回。到達点でエレピが鳴る。",
     "rationale": [
       "グライド幅を 5 度に抑え、時間も 2 倍にして切迫感を下げる"
     ],
@@ -168,16 +168,16 @@
     "loop": false,
     "vibration_ms": [
       0,
-      580,
-      420,
-      580
+      600,
+      400,
+      600
     ],
     "grade": "",
     "stats": {
       "lufs": -15.0,
-      "true_peak_dbtp": -7.43,
+      "true_peak_dbtp": -6.93,
       "target_lufs": -15.0,
-      "duration_s": 2.2
+      "duration_s": 2.222
     }
   },
   {
@@ -185,9 +185,9 @@
     "category": "tsunami",
     "family": "A",
     "title": "津波A「Swell Horn」大津波警報",
-    "summary": "減三和音が上ずりながら 3 回、速く寄せる。",
+    "summary": "金管の減三和音が上ずりながら 3 回、速く寄せる。寄せるたびに水の層が重なる。",
     "rationale": [
-      "寄せる波を連想させる、倍音が開いていくクレッシェンド",
+      "寄せる波を連想させる、倍音が開いていくクレッシェンドと水音",
       "段階はうねりの回数・速さ・和音で区別（大津波＝3回・減三和音・上行）"
     ],
     "target_lufs": -12.0,
@@ -203,8 +203,8 @@
     ],
     "grade": "major",
     "stats": {
-      "lufs": -13.11,
-      "true_peak_dbtp": -1.0,
+      "lufs": -12.0,
+      "true_peak_dbtp": -2.09,
       "target_lufs": -12.0,
       "duration_s": 3.74
     }
@@ -214,7 +214,7 @@
     "category": "tsunami",
     "family": "A",
     "title": "津波A「Swell Horn」津波警報",
-    "summary": "短三和音が 2 回、ゆっくり寄せる。",
+    "summary": "金管の短三和音が 2 回、ゆっくり寄せる。",
     "rationale": [
       "2 回・短三和音"
     ],
@@ -230,7 +230,7 @@
     "grade": "warning",
     "stats": {
       "lufs": -13.0,
-      "true_peak_dbtp": -1.0,
+      "true_peak_dbtp": -3.14,
       "target_lufs": -13.0,
       "duration_s": 3.95
     }
@@ -253,9 +253,9 @@
     "grade": "advisory",
     "stats": {
       "lufs": -15.0,
-      "true_peak_dbtp": -5.03,
+      "true_peak_dbtp": -6.28,
       "target_lufs": -15.0,
-      "duration_s": 3.0
+      "duration_s": 3.05
     }
   },
   {
@@ -263,7 +263,7 @@
     "category": "tsunami",
     "family": "B",
     "title": "津波B「Rhythm」大津波警報",
-    "summary": "公的サイレンの吹鳴パターン（3 秒吹鳴・2 秒休止）を Sonae の和音で。",
+    "summary": "公的サイレンの吹鳴パターン（3 秒吹鳴・2 秒休止）を Sonae の金管和音で。",
     "rationale": [
       "屋外サイレンと同じリズムなので、段階を知っている人には直感的",
       "サイレン特有のうなり上げ（グライド）は使わず、音色は別物にする"
@@ -278,7 +278,7 @@
     "grade": "major",
     "stats": {
       "lufs": -12.0,
-      "true_peak_dbtp": -1.45,
+      "true_peak_dbtp": -3.76,
       "target_lufs": -12.0,
       "duration_s": 5.0
     }
@@ -302,7 +302,7 @@
     "grade": "warning",
     "stats": {
       "lufs": -13.0,
-      "true_peak_dbtp": -2.82,
+      "true_peak_dbtp": -4.75,
       "target_lufs": -13.0,
       "duration_s": 11.0
     }
@@ -325,9 +325,9 @@
     "grade": "advisory",
     "stats": {
       "lufs": -15.0,
-      "true_peak_dbtp": -6.76,
+      "true_peak_dbtp": -7.34,
       "target_lufs": -15.0,
-      "duration_s": 12.0
+      "duration_s": 10.871
     }
   },
   {
@@ -348,9 +348,9 @@
     "grade": "",
     "stats": {
       "lufs": -18.0,
-      "true_peak_dbtp": -6.3,
+      "true_peak_dbtp": -1.0,
       "target_lufs": -18.0,
-      "duration_s": 1.6
+      "duration_s": 2.004
     }
   },
   {
@@ -373,9 +373,9 @@
     "grade": "",
     "stats": {
       "lufs": -18.0,
-      "true_peak_dbtp": -4.32,
+      "true_peak_dbtp": -2.97,
       "target_lufs": -18.0,
-      "duration_s": 1.6
+      "duration_s": 2.182
     }
   },
   {
@@ -383,7 +383,7 @@
     "category": "quake_info",
     "family": "-",
     "title": "地震情報（震度5弱以上）",
-    "summary": "3 音のモチーフ全体＋オクターブ上。",
+    "summary": "3 音のモチーフ全体。マレットを硬くし、ベルでオクターブ上を重ねる。",
     "rationale": [
       "音色を硬くし、オクターブを重ねて存在感を上げる（ただし警報ではない）"
     ],
@@ -400,9 +400,9 @@
     "grade": "",
     "stats": {
       "lufs": -16.0,
-      "true_peak_dbtp": -3.32,
+      "true_peak_dbtp": -3.94,
       "target_lufs": -16.0,
-      "duration_s": 2.0
+      "duration_s": 2.346
     }
   },
   {
@@ -410,10 +410,10 @@
     "category": "resolve",
     "family": "-",
     "title": "取消・解除",
-    "summary": "モチーフを下行させ、長三和音の余韻で閉じる。",
+    "summary": "モチーフを下行させ、エレピの長三和音をアルペジオで置いて閉じる。",
     "rationale": [
       "上行（警報・情報）に対して下行で「終わった」ことを示す",
-      "長三和音の協和で緊張を解く"
+      "長三和音の協和と長い余韻で緊張を解く"
     ],
     "target_lufs": -18.0,
     "loop": false,
@@ -428,9 +428,9 @@
     "grade": "",
     "stats": {
       "lufs": -18.0,
-      "true_peak_dbtp": -3.35,
+      "true_peak_dbtp": -4.88,
       "target_lufs": -18.0,
-      "duration_s": 2.6
+      "duration_s": 3.784
     }
   }
 ]

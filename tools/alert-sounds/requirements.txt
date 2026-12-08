@@ -2,3 +2,4 @@ numpy>=2.0
 scipy>=1.13
 pyloudnorm>=0.1.1
 matplotlib>=3.9
+numba>=0.60
