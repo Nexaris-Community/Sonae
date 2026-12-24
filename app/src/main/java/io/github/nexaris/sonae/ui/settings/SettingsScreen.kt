@@ -6,9 +6,12 @@ import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,35 +21,52 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,15 +74,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.nexaris.sonae.BuildConfig
 import io.github.nexaris.sonae.data.model.Intensity
+import io.github.nexaris.sonae.data.settings.ThemeMode
 import io.github.nexaris.sonae.ui.MainUiState
 import io.github.nexaris.sonae.ui.MainViewModel
 
+private val PREFECTURES = listOf(
+    "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
+    "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
+    "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県",
+    "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県",
+    "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県",
+    "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県",
+    "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県",
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: MainUiState,
@@ -73,6 +108,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val s = state.settings
+    var showPrefecturePicker by rememberSaveable { mutableStateOf(false) }
     // 設定画面から戻ってきたときに権限の状態を再取得する
     var resumeCount by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -103,6 +139,21 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
+                Section("マイ地域") {
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        leadingContent = { Icon(Icons.Rounded.Place, contentDescription = null) },
+                        supportingContent = {
+                            Text(s.watchedPrefecture ?: "未設定（緊急地震速報や地震詳細で先頭に強調表示します）")
+                        },
+                        trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showPrefecturePicker = true },
+                    ) { Text("注目する都道府県") }
+                }
+            }
+            item {
                 Section("受信") {
                     SwitchItem(
                         title = "常時監視（バックグラウンド受信）",
@@ -110,6 +161,7 @@ fun SettingsScreen(
                         checked = s.backgroundMonitoring,
                         onChange = viewModel::setBackgroundMonitoring,
                     )
+                    SectionDivider()
                     SwitchItem(
                         title = "Wolfx から緊急地震速報（予報）を受信",
                         description = "P2P地震情報は警報のみを配信します。オンにすると予報（PLUM法を含む）も受信できます。",
@@ -127,6 +179,7 @@ fun SettingsScreen(
                         options = listOf(Intensity.I3, Intensity.I4, Intensity.I5L, Intensity.I5U, Intensity.I6L),
                         onSelect = viewModel::setEewThreshold,
                     )
+                    SectionDivider()
                     ThresholdItem(
                         title = "地震情報を通知する震度",
                         description = "選択した震度以上を観測した地震の情報を通知します。",
@@ -134,12 +187,14 @@ fun SettingsScreen(
                         options = listOf(Intensity.I1, Intensity.I3, Intensity.I4, Intensity.I5L, Intensity.I6L),
                         onSelect = viewModel::setQuakeThreshold,
                     )
+                    SectionDivider()
                     SwitchItem(
                         title = "津波警報・注意報を通知",
                         description = "大津波警報・津波警報・津波注意報の発表と解除を通知します。",
                         checked = s.tsunamiNotification,
                         onChange = viewModel::setTsunamiNotification,
                     )
+                    SectionDivider()
                     SwitchItem(
                         title = "ロック画面に全画面で表示",
                         description = "緊急地震速報（警報）・津波警報の受信時に、ロック画面上に全画面で表示します。",
@@ -159,6 +214,7 @@ fun SettingsScreen(
                         onClick = { context.startActivitySafely(appNotificationSettings(context)) },
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        SectionDivider()
                         PermissionItem(
                             icon = Icons.Rounded.Fullscreen,
                             title = "全画面通知",
@@ -172,6 +228,7 @@ fun SettingsScreen(
                             },
                         )
                     }
+                    SectionDivider()
                     PermissionItem(
                         icon = Icons.Rounded.BatteryAlert,
                         title = "電池の最適化",
@@ -180,6 +237,7 @@ fun SettingsScreen(
                         deniedText = "最適化により受信が遅れる場合があります。対象外にすることを推奨します",
                         onClick = { context.startActivitySafely(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
                     )
+                    SectionDivider()
                     PermissionItem(
                         icon = Icons.Rounded.DoNotDisturbOn,
                         title = "おやすみモード中の警報音",
@@ -192,6 +250,11 @@ fun SettingsScreen(
             }
             item {
                 Section("表示") {
+                    ThemeModeItem(
+                        selected = s.themeMode,
+                        onSelect = viewModel::setThemeMode,
+                    )
+                    SectionDivider()
                     SwitchItem(
                         title = "Dynamic Color",
                         description = "平常時は壁紙に合わせた配色にします（Android 12 以降）。緊急時は常に専用の高コントラスト配色に切り替わります。",
@@ -210,14 +273,44 @@ fun SettingsScreen(
                             Text("通知音・全画面表示・緊急時の配色を確認できます（テストである旨が表示されます）。約3分で自動的に消えます。")
                         },
                     ) { Text("テスト警報を発生させる") }
-                    FilledTonalButton(
-                        onClick = viewModel::sendTestAlert,
-                        modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
-                    ) { Text("テスト警報を送信") }
+                    FlowRow(
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(onClick = viewModel::sendTestAlert) {
+                            Icon(Icons.Rounded.Campaign, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("テスト緊急地震速報")
+                        }
+                        FilledTonalButton(onClick = viewModel::sendTestTsunamiAlert) {
+                            Icon(Icons.Rounded.Waves, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("テスト津波警報")
+                        }
+                        if (state.hasTestAlert) {
+                            OutlinedButton(onClick = viewModel::clearTestAlerts) {
+                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(6.dp))
+                                Text("テスト警報を解除")
+                            }
+                        }
+                    }
                 }
             }
             item { AboutSection(onShowDisclaimer) }
         }
+    }
+
+    if (showPrefecturePicker) {
+        PrefecturePickerSheet(
+            selected = s.watchedPrefecture,
+            onSelect = {
+                viewModel.setWatchedPrefecture(it)
+                showPrefecturePicker = false
+            },
+            onDismiss = { showPrefecturePicker = false },
+        )
     }
 }
 
@@ -240,6 +333,14 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
+private fun SectionDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+    )
+}
+
+@Composable
 private fun SwitchItem(
     title: String,
     description: String,
@@ -253,6 +354,46 @@ private fun SwitchItem(
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange, enabled = enabled) },
         modifier = Modifier.fillMaxWidth(),
     ) { Text(title) }
+}
+
+@Composable
+private fun ThemeModeItem(
+    selected: ThemeMode,
+    onSelect: (ThemeMode) -> Unit,
+) {
+    val options = ThemeMode.entries
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("テーマ", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "平常時の外観を選択します。緊急時は視認性優先の配色へ自動で切り替わります。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            options.forEachIndexed { i, option ->
+                val checked = option == selected
+                ToggleButton(
+                    checked = checked,
+                    onCheckedChange = { onSelect(option) },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                    shapes = when (i) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                ) {
+                    if (checked) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(ToggleButtonDefaults.IconSize))
+                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+                    }
+                    Text(option.label, maxLines = 1)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -271,15 +412,23 @@ private fun ThresholdItem(
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
             options.forEachIndexed { i, option ->
+                val checked = option == selected
                 ToggleButton(
-                    checked = option == selected,
+                    checked = checked,
                     onCheckedChange = { onSelect(option) },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
                     shapes = when (i) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
-                ) { Text(option.label) }
+                ) {
+                    if (checked) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(ToggleButtonDefaults.IconSize))
+                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+                    }
+                    Text(option.label, maxLines = 1)
+                }
             }
         }
     }
@@ -300,7 +449,11 @@ private fun PermissionItem(
         supportingContent = { Text(if (granted) grantedText else deniedText) },
         trailingContent = {
             if (granted) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = "OK", tint = Color(0xFF2E7D32))
+                Icon(
+                    Icons.Rounded.CheckCircle,
+                    contentDescription = "OK",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             } else {
                 OutlinedButton(onClick = onClick) {
                     Icon(Icons.Rounded.Error, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -310,6 +463,69 @@ private fun PermissionItem(
             }
         },
     ) { Text(title) }
+}
+
+@Composable
+private fun PrefecturePickerSheet(
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    var search by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(search) {
+        val q = search.trim()
+        if (q.isEmpty()) PREFECTURES else PREFECTURES.filter { it.contains(q) }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                "マイ地域を選択",
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                placeholder = { Text("都道府県名で検索") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                singleLine = true,
+                shape = CircleShape,
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 32.dp),
+            ) {
+                if (search.isBlank()) {
+                    item(key = "none") {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            trailingContent = {
+                                if (selected == null) Icon(Icons.Rounded.Check, contentDescription = "選択中")
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(null) },
+                        ) { Text("設定しない") }
+                    }
+                }
+                items(filtered, key = { it }) { pref ->
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        trailingContent = {
+                            if (pref == selected) Icon(Icons.Rounded.Check, contentDescription = "選択中")
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(pref) },
+                    ) { Text(pref) }
+                }
+            }
+        }
+    }
 }
 
 @Composable

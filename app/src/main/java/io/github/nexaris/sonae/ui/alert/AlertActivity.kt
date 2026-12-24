@@ -7,12 +7,14 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -52,9 +54,11 @@ class AlertActivity : ComponentActivity() {
         showOverLockScreen()
         enableEdgeToEdge()
         val repository = appContainer.repository
+        val settingsRepo = appContainer.settings
         setContent {
             val eew by repository.activeEew.collectAsStateWithLifecycle()
             val tsunami by repository.tsunami.collectAsStateWithLifecycle()
+            val settings by settingsRepo.settings.collectAsStateWithLifecycle(initialValue = null)
             val level = emergencyLevelOf(eew, tsunami)
             SonaeTheme(emergency = if (level == EmergencyLevel.NONE) EmergencyLevel.EEW_WARNING else level) {
                 AlertScreen(
@@ -65,6 +69,7 @@ class AlertActivity : ComponentActivity() {
                         finish()
                     },
                     onClose = ::finish,
+                    watchedPrefecture = settings?.watchedPrefecture,
                 )
             }
         }
@@ -90,6 +95,7 @@ internal fun AlertScreen(
     tsunami: TsunamiInfo?,
     onOpenApp: () -> Unit,
     onClose: () -> Unit,
+    watchedPrefecture: String? = null,
 ) {
     val now = rememberNow()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -115,7 +121,7 @@ internal fun AlertScreen(
                     textAlign = TextAlign.Start,
                 )
             }
-            eew.forEach { EewCard(it, now) }
+            eew.forEach { EewCard(it, now, watchedPrefecture = watchedPrefecture) }
             tsunami?.let { TsunamiCard(it) }
             if (eew.isEmpty() && tsunami == null) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
@@ -134,11 +140,23 @@ internal fun AlertScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = onOpenApp,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
-                ) { Text("詳細を見る") }
-                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) {
-                    Text("閉じる", color = MaterialTheme.colorScheme.onBackground)
+                ) { Text("詳細を見る", style = MaterialTheme.typography.labelLargeEmphasized) }
+                OutlinedButton(
+                    onClick = onClose,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)),
+                ) {
+                    Text(
+                        "閉じる",
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
                 }
             }
         }

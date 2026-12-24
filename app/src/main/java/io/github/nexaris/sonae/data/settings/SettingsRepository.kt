@@ -13,6 +13,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
+/** アプリの配色モード。緊急時は設定に関わらず専用の高コントラスト配色に切り替わる。 */
+enum class ThemeMode(val label: String) {
+    SYSTEM("端末に合わせる"),
+    LIGHT("ライト"),
+    DARK("ダーク"),
+    ;
+
+    companion object {
+        fun fromName(name: String?): ThemeMode? = entries.firstOrNull { it.name == name }
+    }
+}
+
 data class AppSettings(
     /** Wolfx の緊急地震速報（予報を含む）を受信する。 */
     val useWolfxEew: Boolean = true,
@@ -27,6 +39,10 @@ data class AppSettings(
     val fullScreenAlert: Boolean = true,
     /** 平常時に Dynamic Color（壁紙由来の配色）を使う。 */
     val dynamicColor: Boolean = true,
+    /** 平常時のライト／ダーク設定。 */
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** マイ地域（都道府県名）。緊急地震速報や地震詳細で強調表示する。 */
+    val watchedPrefecture: String? = null,
     val disclaimerAccepted: Boolean = false,
 )
 
@@ -41,6 +57,8 @@ class SettingsRepository(private val context: Context) {
         val TSUNAMI = booleanPreferencesKey("tsunami_notification")
         val FULL_SCREEN = booleanPreferencesKey("full_screen_alert")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val WATCHED_PREFECTURE = stringPreferencesKey("watched_prefecture")
         val DISCLAIMER = booleanPreferencesKey("disclaimer_accepted")
     }
 
@@ -55,6 +73,8 @@ class SettingsRepository(private val context: Context) {
             tsunamiNotification = p[Keys.TSUNAMI] ?: defaults.tsunamiNotification,
             fullScreenAlert = p[Keys.FULL_SCREEN] ?: defaults.fullScreenAlert,
             dynamicColor = p[Keys.DYNAMIC_COLOR] ?: defaults.dynamicColor,
+            themeMode = ThemeMode.fromName(p[Keys.THEME_MODE]) ?: defaults.themeMode,
+            watchedPrefecture = p[Keys.WATCHED_PREFECTURE]?.takeIf { it.isNotBlank() },
             disclaimerAccepted = p[Keys.DISCLAIMER] ?: defaults.disclaimerAccepted,
         )
     }.distinctUntilChanged()
@@ -68,6 +88,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setTsunamiNotification(value: Boolean) = edit { it[Keys.TSUNAMI] = value }
     suspend fun setFullScreenAlert(value: Boolean) = edit { it[Keys.FULL_SCREEN] = value }
     suspend fun setDynamicColor(value: Boolean) = edit { it[Keys.DYNAMIC_COLOR] = value }
+    suspend fun setThemeMode(value: ThemeMode) = edit { it[Keys.THEME_MODE] = value.name }
+    suspend fun setWatchedPrefecture(value: String?) = edit {
+        if (value.isNullOrBlank()) it.remove(Keys.WATCHED_PREFECTURE) else it[Keys.WATCHED_PREFECTURE] = value
+    }
     suspend fun setDisclaimerAccepted(value: Boolean) = edit { it[Keys.DISCLAIMER] = value }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {

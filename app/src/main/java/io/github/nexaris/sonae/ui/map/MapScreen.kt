@@ -1,5 +1,6 @@
 package io.github.nexaris.sonae.ui.map
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +11,19 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LayersClear
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -27,12 +32,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -45,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -52,12 +58,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.nexaris.sonae.data.model.Earthquake
+import io.github.nexaris.sonae.data.model.Intensity
 import io.github.nexaris.sonae.ui.MainUiState
 import io.github.nexaris.sonae.ui.components.BadgeSize
 import io.github.nexaris.sonae.ui.components.IntensityBadge
 import io.github.nexaris.sonae.ui.components.rememberNow
 import io.github.nexaris.sonae.ui.theme.EmergencyLevel
 import io.github.nexaris.sonae.ui.theme.LocalEmergencyLevel
+import io.github.nexaris.sonae.ui.theme.intensityColors
+import io.github.nexaris.sonae.ui.theme.onTsunamiGradeColor
+import io.github.nexaris.sonae.ui.theme.tsunamiGradeColor
 import io.github.nexaris.sonae.util.JstTime
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -82,9 +92,17 @@ private const val LAYER_QUAKES = "quake-circles"
 
 /** 震源マップ。地理院タイルの上に震央（震度で色分け）と緊急地震速報の推定波面を描く。 */
 @Composable
-fun MapScreen(state: MainUiState, contentInsets: WindowInsets, onRefresh: () -> Unit) {
+fun MapScreen(
+    state: MainUiState,
+    contentInsets: WindowInsets,
+    onRefresh: () -> Unit,
+    focusedQuake: Earthquake? = null,
+    onFocusConsumed: () -> Unit = {},
+    onQuakeDetail: (Earthquake) -> Unit = {},
+) {
     var tile by rememberSaveable { mutableStateOf(GsiTile.PALE) }
     var showQuakes by rememberSaveable { mutableStateOf(true) }
+    var showLegend by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Earthquake?>(null) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -140,6 +158,17 @@ fun MapScreen(state: MainUiState, contentInsets: WindowInsets, onRefresh: () -> 
             m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(h.latitude, h.longitude), 6.0), 800)
         }
     }
+    // 履歴・詳細シートから指定された地震の震央へ移動
+    LaunchedEffect(map, focusedQuake) {
+        val eq = focusedQuake ?: return@LaunchedEffect
+        val m = map ?: return@LaunchedEffect
+        selected = eq
+        val h = eq.hypocenter
+        if (h.latitude != null && h.longitude != null) {
+            m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(h.latitude, h.longitude), 7.0), 700)
+        }
+        onFocusConsumed()
+    }
 
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
@@ -162,10 +191,45 @@ fun MapScreen(state: MainUiState, contentInsets: WindowInsets, onRefresh: () -> 
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            selected?.let { eq -> SelectedQuakeCard(eq, onClose = { selected = null }) }
+            state.tsunami?.takeIf { it.isActive }?.let { info ->
+                val grade = info.highestGrade
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = tsunamiGradeColor(grade),
+                    contentColor = onTsunamiGradeColor(grade),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Waves, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(
+                            "${grade?.label ?: "津波予報"}発表中（沿岸部の情報はホームで確認）",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+            selected?.let { eq ->
+                SelectedQuakeCard(
+                    eq = eq,
+                    onClick = { onQuakeDetail(eq) },
+                    onClose = { selected = null },
+                )
+            }
         }
 
         val bottom = contentInsets.asPaddingValues().calculateBottomPadding()
+        if (showLegend) {
+            MapLegendCard(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottom + 88.dp, start = 16.dp, end = 16.dp),
+            )
+        }
         HorizontalFloatingToolbar(
             expanded = true,
             modifier = Modifier
@@ -203,12 +267,65 @@ fun MapScreen(state: MainUiState, contentInsets: WindowInsets, onRefresh: () -> 
                     )
                 }
             }
+            ToolbarIcon(if (showLegend) "凡例を閉じる" else "凡例を表示") {
+                IconToggleButton(checked = showLegend, onCheckedChange = { showLegend = it }) {
+                    Icon(Icons.Rounded.Info, contentDescription = "凡例")
+                }
+            }
             ToolbarIcon("地図の種類を切り替え") {
                 IconButton(onClick = { tile = if (tile == GsiTile.PALE) GsiTile.STANDARD else GsiTile.PALE }) {
                     Icon(Icons.Rounded.Map, contentDescription = "地図の種類: ${tile.label}")
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MapLegendCard(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.95f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                LegendSwatch(Color(0xFF2979FF), "P波（初期微動）")
+                LegendSwatch(Color(0xFFFF1744), "S波（主要動）")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(Intensity.I1, Intensity.I2, Intensity.I3, Intensity.I4, Intensity.I5L, Intensity.I5U, Intensity.I6L, Intensity.I6U, Intensity.I7)
+                    .forEach { intensity ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .background(intensityColors(intensity).container, CircleShape),
+                            )
+                            Text(intensity.label, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendSwatch(color: Color, label: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .background(color, CircleShape),
+        )
+        Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -222,8 +339,9 @@ private fun ToolbarIcon(tooltip: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SelectedQuakeCard(eq: Earthquake, onClose: () -> Unit) {
+private fun SelectedQuakeCard(eq: Earthquake, onClick: () -> Unit, onClose: () -> Unit) {
     Card(
+        onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
     ) {
@@ -238,6 +356,11 @@ private fun SelectedQuakeCard(eq: Earthquake, onClose: () -> Unit) {
                 Text(
                     "${JstTime.format(eq.originTime)}・${eq.hypocenter.magnitudeText}・${eq.hypocenter.depthText}",
                     style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "タップして詳細を表示",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = "閉じる") }

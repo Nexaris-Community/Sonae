@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timeline
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import io.github.nexaris.sonae.ui.history.QuakeDetailSheet
 import io.github.nexaris.sonae.ui.home.HomeScreen
 import io.github.nexaris.sonae.ui.map.MapScreen
 import io.github.nexaris.sonae.ui.settings.SettingsScreen
+import io.github.nexaris.sonae.ui.theme.EmergencyLevel
 import kotlinx.coroutines.launch
 
 enum class Destination(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
@@ -70,7 +73,9 @@ enum class Destination(val label: String, val icon: ImageVector, val selectedIco
 fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted: () -> Unit) {
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var detail by remember { mutableStateOf<Earthquake?>(null) }
+    var mapFocusQuake by remember { mutableStateOf<Earthquake?>(null) }
     var showDisclaimer by rememberSaveable { mutableStateOf(false) }
+    val showEmergencyBadge = state.emergencyLevel != EmergencyLevel.NONE && destination != Destination.HOME
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
@@ -100,7 +105,13 @@ fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted:
                             WideNavigationRailItem(
                                 selected = d == destination,
                                 onClick = { destination = d },
-                                icon = { Icon(if (d == destination) d.selectedIcon else d.icon, contentDescription = null) },
+                                icon = {
+                                    DestinationIcon(
+                                        destination = d,
+                                        selected = d == destination,
+                                        showBadge = d == Destination.HOME && showEmergencyBadge,
+                                    )
+                                },
                                 label = { Text(d.label) },
                                 railExpanded = railState.targetValue == WideNavigationRailValue.Expanded,
                             )
@@ -112,6 +123,8 @@ fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted:
                             state = state,
                             viewModel = viewModel,
                             contentInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                            focusedQuake = mapFocusQuake,
+                            onFocusConsumed = { mapFocusQuake = null },
                             onNavigate = { destination = it },
                             onQuakeClick = { detail = it },
                             onShowDisclaimer = { showDisclaimer = true },
@@ -126,6 +139,8 @@ fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted:
                             state = state,
                             viewModel = viewModel,
                             contentInsets = WindowInsets(0, 0, 0, 0),
+                            focusedQuake = mapFocusQuake,
+                            onFocusConsumed = { mapFocusQuake = null },
                             onNavigate = { destination = it },
                             onQuakeClick = { detail = it },
                             onShowDisclaimer = { showDisclaimer = true },
@@ -136,7 +151,13 @@ fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted:
                             ShortNavigationBarItem(
                                 selected = d == destination,
                                 onClick = { destination = d },
-                                icon = { Icon(if (d == destination) d.selectedIcon else d.icon, contentDescription = null) },
+                                icon = {
+                                    DestinationIcon(
+                                        destination = d,
+                                        selected = d == destination,
+                                        showBadge = d == Destination.HOME && showEmergencyBadge,
+                                    )
+                                },
                                 label = { Text(d.label) },
                             )
                         }
@@ -146,7 +167,18 @@ fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted:
         }
     }
 
-    detail?.let { eq -> QuakeDetailSheet(eq, onDismiss = { detail = null }) }
+    detail?.let { eq ->
+        QuakeDetailSheet(
+            eq = eq,
+            onDismiss = { detail = null },
+            watchedPrefecture = state.settings.watchedPrefecture,
+            onShowOnMap = { target ->
+                detail = null
+                mapFocusQuake = target
+                destination = Destination.MAP
+            },
+        )
+    }
 
     if (state.settingsLoaded && !state.settings.disclaimerAccepted) {
         DisclaimerDialog(requireAccept = true, onAccept = onDisclaimerAccepted, onDismiss = {})
@@ -156,11 +188,31 @@ fun SonaeApp(state: MainUiState, viewModel: MainViewModel, onDisclaimerAccepted:
 }
 
 @Composable
+private fun DestinationIcon(destination: Destination, selected: Boolean, showBadge: Boolean) {
+    val icon: @Composable () -> Unit = {
+        Icon(if (selected) destination.selectedIcon else destination.icon, contentDescription = null)
+    }
+    if (showBadge) {
+        BadgedBox(
+            badge = {
+                Badge(containerColor = MaterialTheme.colorScheme.primary)
+            },
+        ) {
+            icon()
+        }
+    } else {
+        icon()
+    }
+}
+
+@Composable
 private fun DestinationContent(
     destination: Destination,
     state: MainUiState,
     viewModel: MainViewModel,
     contentInsets: WindowInsets,
+    focusedQuake: Earthquake?,
+    onFocusConsumed: () -> Unit,
     onNavigate: (Destination) -> Unit,
     onQuakeClick: (Earthquake) -> Unit,
     onShowDisclaimer: () -> Unit,
@@ -182,7 +234,14 @@ private fun DestinationContent(
                 onEnableMonitoring = { viewModel.setBackgroundMonitoring(true) },
             )
             Destination.HISTORY -> HistoryScreen(state, contentInsets, viewModel::refresh, onQuakeClick)
-            Destination.MAP -> MapScreen(state, contentInsets, viewModel::refresh)
+            Destination.MAP -> MapScreen(
+                state = state,
+                contentInsets = contentInsets,
+                onRefresh = viewModel::refresh,
+                focusedQuake = focusedQuake,
+                onFocusConsumed = onFocusConsumed,
+                onQuakeDetail = onQuakeClick,
+            )
             Destination.SETTINGS -> SettingsScreen(state, viewModel, contentInsets, onShowDisclaimer)
         }
     }

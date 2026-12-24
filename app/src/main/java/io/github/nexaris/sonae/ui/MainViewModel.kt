@@ -14,9 +14,12 @@ import io.github.nexaris.sonae.data.model.EewArea
 import io.github.nexaris.sonae.data.model.EewSource
 import io.github.nexaris.sonae.data.model.Hypocenter
 import io.github.nexaris.sonae.data.model.Intensity
+import io.github.nexaris.sonae.data.model.TsunamiArea
+import io.github.nexaris.sonae.data.model.TsunamiGrade
 import io.github.nexaris.sonae.data.model.TsunamiInfo
 import io.github.nexaris.sonae.data.remote.QuakeMessage
 import io.github.nexaris.sonae.data.settings.AppSettings
+import io.github.nexaris.sonae.data.settings.ThemeMode
 import io.github.nexaris.sonae.service.MonitoringService
 import io.github.nexaris.sonae.ui.theme.EmergencyLevel
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +41,9 @@ data class MainUiState(
     val settingsLoaded: Boolean = false,
 ) {
     val emergencyLevel: EmergencyLevel get() = emergencyLevelOf(activeEew, tsunami)
+    val hasTestAlert: Boolean
+        get() = activeEew.any { it.source == EewSource.TEST } ||
+            (tsunami?.id?.startsWith("TEST-") == true)
 }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -89,6 +95,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setTsunamiNotification(value: Boolean) = viewModelScope.launch { container.settings.setTsunamiNotification(value) }
     fun setFullScreenAlert(value: Boolean) = viewModelScope.launch { container.settings.setFullScreenAlert(value) }
     fun setDynamicColor(value: Boolean) = viewModelScope.launch { container.settings.setDynamicColor(value) }
+    fun setThemeMode(value: ThemeMode) = viewModelScope.launch { container.settings.setThemeMode(value) }
+    fun setWatchedPrefecture(value: String?) = viewModelScope.launch { container.settings.setWatchedPrefecture(value) }
 
     fun setBackgroundMonitoring(value: Boolean) = viewModelScope.launch {
         container.settings.setBackgroundMonitoring(value)
@@ -119,6 +127,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             ),
         )
         container.repository.onRealtimeMessage(QuakeMessage.Eew(alert))
+    }
+
+    /** 通知・全画面表示・緊急時テーマ（大津波警報の紫配色）の確認用にテスト津波警報を発生させる。 */
+    fun sendTestTsunamiAlert() {
+        val now = Instant.now()
+        val info = TsunamiInfo(
+            id = "TEST-TSUNAMI-${now.toEpochMilli()}",
+            issuedAt = now,
+            cancelled = false,
+            areas = listOf(
+                TsunamiArea("テスト沿岸A（訓練）", TsunamiGrade.MAJOR_WARNING, true, null, "10m超"),
+                TsunamiArea("テスト沿岸B（訓練）", TsunamiGrade.WARNING, false, "第1波 まもなく", "3m"),
+                TsunamiArea("テスト沿岸C（訓練）", TsunamiGrade.WATCH, false, "第1波 確認中", "1m"),
+            ),
+        )
+        container.repository.onRealtimeMessage(QuakeMessage.Tsunami(info))
+    }
+
+    /** 表示中のテスト警報（緊急地震速報・津波警報）を手動で解除する。 */
+    fun clearTestAlerts() {
+        container.repository.clearTestAlerts()
     }
 
     companion object {

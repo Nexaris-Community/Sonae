@@ -39,7 +39,13 @@ import java.time.Instant
  * 緊急地震速報のメインカード。予想最大震度と主要動の到達までの時間を最優先で大きく表示する。
  */
 @Composable
-fun EewCard(alert: EewAlert, now: Instant, modifier: Modifier = Modifier, maxAreas: Int = 8) {
+fun EewCard(
+    alert: EewAlert,
+    now: Instant,
+    modifier: Modifier = Modifier,
+    maxAreas: Int = 8,
+    watchedPrefecture: String? = null,
+) {
     val warning = alert.warningIssued && !alert.isCancelled
     val container = when {
         alert.isCancelled -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -101,11 +107,23 @@ fun EewCard(alert: EewAlert, now: Instant, modifier: Modifier = Modifier, maxAre
                     }
                 }
             }
-            val areas = alert.areas.take(maxAreas)
+            val orderedAreas = if (watchedPrefecture.isNullOrBlank()) {
+                alert.areas
+            } else {
+                val (mine, others) = alert.areas.partition { areaMatchesPrefecture(it, watchedPrefecture) }
+                mine + others
+            }
+            val areas = orderedAreas.take(maxAreas)
             if (areas.isNotEmpty()) {
                 HorizontalDivider(color = content.copy(alpha = 0.3f))
                 Text("主な予想地域と主要動の到達", style = MaterialTheme.typography.labelLarge)
-                areas.forEach { EewAreaRow(it, now) }
+                areas.forEach { area ->
+                    EewAreaRow(
+                        area = area,
+                        now = now,
+                        isMyArea = !watchedPrefecture.isNullOrBlank() && areaMatchesPrefecture(area, watchedPrefecture),
+                    )
+                }
                 if (alert.areas.size > maxAreas) {
                     Text("ほか${alert.areas.size - maxAreas}地域", style = MaterialTheme.typography.bodySmall)
                 }
@@ -118,12 +136,38 @@ fun EewCard(alert: EewAlert, now: Instant, modifier: Modifier = Modifier, maxAre
     }
 }
 
+private fun areaMatchesPrefecture(area: EewArea, prefecture: String): Boolean {
+    val short = prefecture.removeSuffix("都").removeSuffix("道").removeSuffix("府").removeSuffix("県")
+    return area.prefecture?.contains(short) == true || area.name.contains(short)
+}
+
 @Composable
-private fun EewAreaRow(area: EewArea, now: Instant) {
+private fun EewAreaRow(area: EewArea, now: Instant, isMyArea: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IntensityBadge(area.intensityTo ?: area.intensityFrom, size = BadgeSize.Small, outlined = true)
         Column(Modifier.weight(1f)) {
-            Text(area.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    area.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (isMyArea) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = Color.White,
+                        contentColor = Color.Black,
+                    ) {
+                        Text(
+                            "マイ地域",
+                            style = MaterialTheme.typography.labelSmallEmphasized,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
             Text(area.intensityText, style = MaterialTheme.typography.bodySmall)
         }
         Surface(shape = MaterialTheme.shapes.large, color = Color.Black.copy(alpha = 0.25f), contentColor = Color.White) {

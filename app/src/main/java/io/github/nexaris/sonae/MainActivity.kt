@@ -3,17 +3,23 @@ package io.github.nexaris.sonae
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import io.github.nexaris.sonae.data.settings.ThemeMode
 import io.github.nexaris.sonae.service.MonitoringService
 import io.github.nexaris.sonae.ui.MainViewModel
 import io.github.nexaris.sonae.ui.SonaeApp
+import io.github.nexaris.sonae.ui.theme.EmergencyLevel
 import io.github.nexaris.sonae.ui.theme.SonaeTheme
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -31,7 +37,27 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            SonaeTheme(emergency = state.emergencyLevel, dynamicColor = state.settings.dynamicColor) {
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (state.settings.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            val useDarkBars = darkTheme || state.emergencyLevel != EmergencyLevel.NONE
+            DisposableEffect(useDarkBars) {
+                val barStyle = if (useDarkBars) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                onDispose {}
+            }
+            SonaeTheme(
+                emergency = state.emergencyLevel,
+                dynamicColor = state.settings.dynamicColor,
+                darkTheme = darkTheme,
+            ) {
                 SonaeApp(
                     state = state,
                     viewModel = viewModel,

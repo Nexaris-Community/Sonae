@@ -3,6 +3,7 @@ package io.github.nexaris.sonae.data
 import android.util.Log
 import io.github.nexaris.sonae.data.model.Earthquake
 import io.github.nexaris.sonae.data.model.EewAlert
+import io.github.nexaris.sonae.data.model.EewSource
 import io.github.nexaris.sonae.data.model.TsunamiInfo
 import io.github.nexaris.sonae.data.remote.EarthquakeMerger
 import io.github.nexaris.sonae.data.remote.QuakeApi
@@ -127,6 +128,15 @@ class QuakeRepository(
         _events.tryEmit(AlertEvent.Eew(alert, isFirst = true, escalated = false))
     }
 
+    /** 動作確認用のテスト緊急地震速報・テスト津波警報を表示から取り除く。 */
+    fun clearTestAlerts() {
+        val removed = eewTracker.removeWhere { it.source == EewSource.TEST }
+        if (removed) _activeEew.value = eewTracker.active()
+        if (_tsunami.value?.id?.startsWith(TEST_ID_PREFIX) == true) {
+            _tsunami.value = null
+        }
+    }
+
     private fun handleEew(alert: EewAlert) {
         when (val result = eewTracker.accept(alert)) {
             is EewTracker.Result.New -> {
@@ -149,5 +159,6 @@ class QuakeRepository(
 
     private companion object {
         const val TAG = "QuakeRepository"
+        const val TEST_ID_PREFIX = "TEST-"
     }
 }

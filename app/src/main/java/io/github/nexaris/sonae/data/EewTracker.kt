@@ -77,5 +77,8 @@ class EewTracker(
     }
 
     @Synchronized
+    fun removeWhere(predicate: (EewAlert) -> Boolean): Boolean = events.entries.removeAll { predicate(it.value) }
+
+    @Synchronized
     fun clear() = events.clear()
 }

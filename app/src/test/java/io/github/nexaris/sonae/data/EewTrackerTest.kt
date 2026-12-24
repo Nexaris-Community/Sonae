@@ -81,4 +81,15 @@ class EewTrackerTest {
         tracker.accept(eew(eventId = "B", issuedAt = now))
         assertEquals(listOf("B", "A"), tracker.active().map { it.eventId })
     }
+
+    @Test
+    fun removeWhereRemovesOnlyMatchingEvents() {
+        tracker.accept(eew(eventId = "REAL", source = EewSource.WOLFX))
+        now = now.plusSeconds(1)
+        tracker.accept(eew(eventId = "TEST-1", source = EewSource.TEST, issuedAt = now))
+
+        assertTrue(tracker.removeWhere { it.source == EewSource.TEST })
+        assertFalse(tracker.removeWhere { it.source == EewSource.TEST })
+        assertEquals(listOf("REAL"), tracker.active().map { it.eventId })
+    }
 }
